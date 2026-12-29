@@ -11,6 +11,19 @@
   <title>QUORUM — Asesor Virtual en Contrataciones Públicas (Ley N.° 32069)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+    :root {
+      --background: #f1f5f9;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --content: #f8fafc;
+      --primary: #1d4ed8;
+      --primary-foreground: #ffffff;
+      --border: #cbd5e1;
+      --muted-foreground: #475569;
+      --link: #1d4ed8;
+      --success: #15803d;
+      --error: #dc2626;
+    }
     @keyframes quorumFloat {
       0%, 100% { transform: translateY(0px) scale(1); }
       50% { transform: translateY(-4px) scale(1.025); }
@@ -587,8 +600,8 @@
   </div>
 
   <!-- Optional API Key, Security & Supabase Modal -->
-  <div id="api-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 max-w-md w-full space-y-3 max-h-[90vh] overflow-y-auto">
+  <div id="api-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-[60]">
+    <div class="bg-white text-slate-900 border border-[var(--border)] rounded-2xl p-5 max-w-md w-full space-y-3 max-h-[90vh] overflow-y-auto shadow-2xl">
       <h3 class="text-base font-semibold">Configuración · IA, Clave y Nube (Supabase)</h3>
       <p class="text-xs text-[var(--muted-foreground)]">Conecta tu Gemini API Key y/o tu base de datos gratuita en Supabase para múltiples usuarios en la nube.</p>
       <input id="api-key-input" type="password" placeholder="Pega tu Gemini API Key (AIza...)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
