@@ -74,25 +74,25 @@
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
   <!-- Lock Screen / Acceso con Clave o Cuenta Supabase -->
-  <div id="quorum-lock-screen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
-    <form id="quorum-lock-form" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 max-w-sm w-full space-y-3 text-center shadow-2xl">
-      <div class="w-16 h-16 mx-auto rounded-2xl bg-[var(--primary)]/15 border border-[var(--primary)] flex items-center justify-center text-3xl">🦉</div>
+  <div id="quorum-lock-screen" class="fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <form id="quorum-lock-form" class="bg-white text-slate-900 border border-slate-200 rounded-2xl p-6 max-w-sm w-full space-y-3 text-center shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-center text-3xl">🦉</div>
       <div>
-        <h2 class="text-lg font-bold">QUORUM · Acceso Seguro</h2>
-        <p id="quorum-lock-sub" class="text-xs text-[var(--muted-foreground)] mt-1">Ingresa tu clave de acceso para abrir tus expedientes y asesoría (Ley N.° 32069).</p>
+        <h2 class="text-lg font-bold text-slate-900">QUORUM · Acceso Seguro</h2>
+        <p id="quorum-lock-sub" class="text-xs text-slate-600 mt-1">Ingresa tu clave de acceso para abrir tus expedientes y asesoría (Ley N.° 32069).</p>
       </div>
       <div id="quorum-sb-fields" class="hidden space-y-2 text-left">
-        <input id="quorum-lock-email" type="email" placeholder="Correo electrónico" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm" />
+        <input id="quorum-lock-email" type="email" placeholder="Correo electrónico" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-300 text-sm" />
       </div>
-      <input id="quorum-lock-input" type="password" inputmode="text" placeholder="Clave de acceso (inicial: 32069)" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-center tracking-widest" required />
-      <div id="quorum-lock-err" class="hidden text-xs text-[var(--error)] font-medium">Clave incorrecta. Intenta nuevamente.</div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+      <input id="quorum-lock-input" type="password" inputmode="text" placeholder="Clave de acceso (inicial: 32069)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-300 text-sm text-center tracking-widest" required />
+      <div id="quorum-lock-err" class="hidden text-xs text-red-600 font-medium">Clave incorrecta. Intenta nuevamente.</div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-700 text-white text-sm font-semibold hover:bg-blue-800 cursor-pointer">
         🔓 Ingresar a QUORUM
       </button>
-      <button id="quorum-sb-signup" type="button" class="hidden w-full py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-medium cursor-pointer">
+      <button id="quorum-sb-signup" type="button" class="hidden w-full py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs font-medium cursor-pointer">
         ✨ Crear cuenta nueva en equipo
       </button>
-      <p id="quorum-lock-hint" class="text-[11px] text-[var(--muted-foreground)]">Clave por defecto: <code>32069</code> · Puedes cambiarla o conectar Supabase en ⚙️ Configuración.</p>
+      <p id="quorum-lock-hint" class="text-[11px] text-slate-500">Clave por defecto: <code class="bg-slate-100 px-1 rounded">32069</code> · Puedes cambiarla o conectar Supabase en ⚙️ Configuración.</p>
     </form>
   </div>
 
