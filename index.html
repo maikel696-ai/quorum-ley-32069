@@ -263,7 +263,7 @@
           </button>
           <button data-tab="calc" class="nav-tab flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer text-left">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-            <span>Calculadoras 32069</span>
+            <span>Calculadoras</span>
           </button>
           <button data-tab="normas" class="nav-tab flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer text-left">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/></svg>
@@ -680,6 +680,135 @@
         </div>
         <div id="p-result" class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1.5"></div>
       </div>
+
+      <!-- Calculadora de Días Hábiles y Calendario (Perú · estilo gob.pe/8283) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold">Calculadora de Días Hábiles y Calendario (Perú)</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Cómputo de plazos con feriados nacionales del Perú (D.L. 713 + Semana Santa).</p>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] font-medium">Estilo gob.pe</span>
+        </div>
+
+        <!-- Presets Ley 32069 -->
+        <div class="flex flex-wrap gap-1.5 text-[11px]">
+          <button type="button" data-dh-preset="3,habiles" class="px-2 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">3 d.h. Consultas LPA</button>
+          <button type="button" data-dh-preset="5,habiles" class="px-2 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">5 d.h. Apelación LPA</button>
+          <button type="button" data-dh-preset="8,habiles" class="px-2 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">8 d.h. Apelación LP / Perfecc.</button>
+          <button type="button" data-dh-preset="10,habiles" class="px-2 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">10 d.h. Consultas LP</button>
+          <button type="button" data-dh-preset="15,calendario" class="px-2 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">15 d.c.</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Fecha de inicio</span>
+            <input id="dh-start" type="date" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Cantidad de días</span>
+            <input id="dh-days" type="number" value="8" min="0" max="3650" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Tipo de cómputo</span>
+            <select id="dh-type" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <option value="habiles">Días hábiles (L–V, sin feriados)</option>
+              <option value="calendario">Días calendario (todos los días)</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Dirección</span>
+            <select id="dh-dir" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <option value="add">Sumar plazo (+)</option>
+              <option value="sub">Restar plazo (-)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-4 text-[11px]">
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="dh-holidays" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Excluir feriados nacionales del Perú</span>
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input id="dh-nextday" type="checkbox" checked class="accent-[var(--primary)]" />
+            <span>Día 1 = día siguiente (regla administrativa)</span>
+          </label>
+        </div>
+
+        <label class="block space-y-1 text-xs">
+          <span class="text-[11px] text-[var(--muted-foreground)]">Días no laborables / feriados regionales adicionales (opcional, YYYY-MM-DD separados por coma)</span>
+          <input id="dh-extra" type="text" placeholder="Ej. 2026-06-24, 2026-10-09" class="w-full px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+        </label>
+
+        <div id="dh-result" class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1.5"></div>
+      </div>
+
+      <!-- Calculadora de Fechas Completa (estilo calculator.net) -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold">Calculadora de Fechas (Diferencia y Sumar/Restar)</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Calcula el tiempo exacto entre dos fechas o suma/resta años, meses, semanas y días.</p>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)] font-medium">Estilo Date Calculator</span>
+        </div>
+
+        <!-- A: Diferencia entre dos fechas -->
+        <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+          <div class="text-xs font-semibold text-[var(--link)]">1. Tiempo entre dos fechas</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Fecha inicial</span>
+              <input id="dc-from" type="date" class="w-full px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Fecha final</span>
+              <input id="dc-to" type="date" class="w-full px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+          </div>
+          <label class="flex items-center gap-1.5 text-[11px] cursor-pointer">
+            <input id="dc-incl" type="checkbox" class="accent-[var(--primary)]" />
+            <span>Incluir día final en el conteo (+1 día)</span>
+          </label>
+          <div id="dc-diff-result" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1"></div>
+        </div>
+
+        <!-- B: Sumar o Restar a una fecha -->
+        <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+          <div class="text-xs font-semibold text-[var(--link)]">2. Sumar o restar a una fecha</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <label class="space-y-1 col-span-2 sm:col-span-2">
+              <span class="text-[var(--muted-foreground)]">Fecha base</span>
+              <input id="dc-base" type="date" class="w-full px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+            <label class="space-y-1 col-span-2 sm:col-span-1">
+              <span class="text-[var(--muted-foreground)]">Operación</span>
+              <select id="dc-op" class="w-full px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+                <option value="add">Sumar (+)</option>
+                <option value="sub">Restar (-)</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Años</span>
+              <input id="dc-years" type="number" value="0" min="0" max="200" class="w-full px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Meses</span>
+              <input id="dc-months" type="number" value="1" min="0" max="1200" class="w-full px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Semanas</span>
+              <input id="dc-weeks" type="number" value="0" min="0" max="5000" class="w-full px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+            <label class="space-y-1">
+              <span class="text-[var(--muted-foreground)]">Días</span>
+              <input id="dc-days" type="number" value="15" min="0" max="36500" class="w-full px-2.5 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+            </label>
+          </div>
+          <div id="dc-add-result" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1"></div>
+        </div>
+      </div>
     </section>
 
     <!-- TAB 5: NOVEDADES Y NORMAS (EL PERUANO / MEF / OECE) -->
@@ -907,7 +1036,7 @@
     function localReply(q) {
       const s = q.toLowerCase();
       if (s.includes("jprd") || s.includes("disputa")) {
-        return "Bajo el Art. 76 de la Ley N.° 32069 y el Art. 346 del Reglamento:\n• Obligatoria en obras ≥ S/ 10,000,000.\n• Facultativa entre S/ 5,000,000 y < S/ 10,000,000.\n• No procede en obras < S/ 5,000,000.\nSi necesitas verificar un monto exacto, usa la pestaña Calculadoras 32069.";
+        return "Bajo el Art. 76 de la Ley N.° 32069 y el Art. 346 del Reglamento:\n• Obligatoria en obras ≥ S/ 10,000,000.\n• Facultativa entre S/ 5,000,000 y < S/ 10,000,000.\n• No procede en obras < S/ 5,000,000.\nSi necesitas verificar un monto exacto, usa la pestaña Calculadoras.";
       }
       if (s.includes("apela") || s.includes("tcp") || s.includes("impugn")) {
         return "Recurso de apelación (Arts. 73–75 Ley N.° 32069 y Arts. 303–309 Regl.):\n• Solo tras buena pro, desierto o resultados en catálogos.\n• Plazo: 8 días hábiles (LP/CP) o 5 días hábiles (abreviadas/comparación de precios).\n• Resuelve el TCP si supera 50 UIT (> S/ 275,000 en 2026); si es ≤ 50 UIT, resuelve la Entidad.\n• Garantía: hasta 3% (MYPE: 0.5%).";
@@ -916,7 +1045,7 @@
         return "Contratos Menores (Art. 34 de la Ley N.° 32069):\n• Tope 2026: ≤ 8 UIT = S/ 44,000 (UIT S/ 5,500).\n• Se gestionan en el módulo de Contratos Menores de PLADICOP bajo supervisión del OECE.\n• Requieren RNP cuando superan 1 UIT (S/ 5,500).\n• Aplican impedimentos (Art. 30) y sanciones del TCP (Art. 87). No cabe recurso de apelación.";
       }
       if (s.includes("monto") || s.includes("procedimiento") || s.includes("tope")) {
-        return "Topes referenciales 2026 (UIT = S/ 5,500):\n• ≤ S/ 44,000: Contrato Menor.\n• Bienes: LPA (> S/ 44,000 a < S/ 485,000) · LP (≥ S/ 485,000).\n• Servicios/Consultoría: CPA (> S/ 44,000 a < S/ 485,000) · CP (≥ S/ 485,000).\n• Obras: LPA (> S/ 44,000 a < S/ 5,000,000) · LP (≥ S/ 5,000,000).\n• Comparación de Precios: > S/ 44,000 hasta S/ 100,000.\nPrueba la pestaña Calculadoras 32069 para evaluarlo al instante.";
+        return "Topes referenciales 2026 (UIT = S/ 5,500):\n• ≤ S/ 44,000: Contrato Menor.\n• Bienes: LPA (> S/ 44,000 a < S/ 485,000) · LP (≥ S/ 485,000).\n• Servicios/Consultoría: CPA (> S/ 44,000 a < S/ 485,000) · CP (≥ S/ 485,000).\n• Obras: LPA (> S/ 44,000 a < S/ 5,000,000) · LP (≥ S/ 5,000,000).\n• Comparación de Precios: > S/ 44,000 hasta S/ 100,000.\nPrueba la pestaña Calculadoras para evaluarlo al instante.";
       }
       return "Estoy en modo local integrado. Puedo darte reglas exactas sobre topes 2026, contratos menores, JPRD, apelaciones, penalidades o redactar tus documentos en la pestaña Redactor de Expediente.\n\nSi quieres que analice un caso libre con IA aquí mismo, conecta tu Gemini API Key en ⚙️ Conectar IA (arriba a la derecha).";
     }
@@ -1201,6 +1330,311 @@ Regístrese, comuníquese y cúmplase.
       document.getElementById(id).addEventListener("input", calcProc);
     });
     calcProc();
+
+    // --- Calculadoras de Fechas y Días Hábiles (Perú · gob.pe + calculator.net) ---
+    (function initDateCalculators() {
+      const DIAS_ES = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+      const MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+      function parseISO(str) {
+        if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const [y, m, d] = str.split("-").map(Number);
+        return new Date(y, m - 1, d, 12, 0, 0);
+      }
+
+      function toISO(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function fmtLongES(dt) {
+        return `${DIAS_ES[dt.getDay()]}, ${dt.getDate()} de ${MESES_ES[dt.getMonth()]} de ${dt.getFullYear()}`;
+      }
+
+      function addCalDays(dt, n) {
+        const r = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n, 12, 0, 0);
+        return r;
+      }
+
+      // Algoritmo gregoriano para Domingo de Pascua (Jueves y Viernes Santo en Perú)
+      function getEasterSunday(year) {
+        const a = year % 19;
+        const b = Math.floor(year / 100);
+        const c = year % 100;
+        const d = Math.floor(b / 4);
+        const e = b % 4;
+        const f = Math.floor((b + 8) / 25);
+        const g = Math.floor((b - f + 1) / 3);
+        const h = (19 * a + b - d - g + 15) % 30;
+        const i = Math.floor(c / 4);
+        const k = c % 4;
+        const l = (32 + 2 * e + 2 * i - h - k) % 7;
+        const m = Math.floor((a + 11 * h + 22 * l) / 451);
+        const month = Math.floor((h + l - 7 * m + 114) / 31);
+        const day = ((h + l - 7 * m + 114) % 31) + 1;
+        return new Date(year, month - 1, day, 12, 0, 0);
+      }
+
+      const fixedHolidaysPE = {
+        "01-01": "Año Nuevo",
+        "05-01": "Día del Trabajo",
+        "06-07": "Batalla de Arica y Día de la Bandera",
+        "06-29": "San Pedro y San Pablo",
+        "07-23": "Día de la Fuerza Aérea del Perú",
+        "07-28": "Fiestas Patrias",
+        "07-29": "Fiestas Patrias",
+        "08-06": "Batalla de Junín",
+        "08-30": "Santa Rosa de Lima",
+        "10-08": "Combate de Angamos",
+        "11-01": "Todos los Santos",
+        "12-08": "Inmaculada Concepción",
+        "12-09": "Batalla de Ayacucho",
+        "12-25": "Navidad"
+      };
+
+      const easterCache = {};
+      function getPeruHolidayName(dt, extraSet) {
+        const iso = toISO(dt);
+        if (extraSet && extraSet.has(iso)) return "Día no laborable / Feriado regional";
+        const mmdd = iso.slice(5);
+        if (fixedHolidaysPE[mmdd]) return fixedHolidaysPE[mmdd];
+        const y = dt.getFullYear();
+        if (!easterCache[y]) {
+          const easter = getEasterSunday(y);
+          easterCache[y] = {
+            [toISO(addCalDays(easter, -3))]: "Jueves Santo",
+            [toISO(addCalDays(easter, -2))]: "Viernes Santo"
+          };
+        }
+        return easterCache[y][iso] || null;
+      }
+
+      function parseExtraDates(raw) {
+        const set = new Set();
+        (raw || "").split(/[,;\s]+/).forEach(s => {
+          const t = s.trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(t)) set.add(t);
+        });
+        return set;
+      }
+
+      function isBusinessDay(dt, useHolidays, extraSet) {
+        const dow = dt.getDay();
+        if (dow === 0 || dow === 6) return { ok: false, reason: dow === 0 ? "Domingo" : "Sábado" };
+        if (useHolidays) {
+          const hName = getPeruHolidayName(dt, extraSet);
+          if (hName) return { ok: false, reason: hName };
+        }
+        return { ok: true };
+      }
+
+      // Inicializar fechas por defecto
+      const today = new Date();
+      const todayNoon = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12, 0, 0);
+      const todayISO = toISO(todayNoon);
+      const plus30ISO = toISO(addCalDays(todayNoon, 30));
+
+      const dhStart = document.getElementById("dh-start");
+      const dcFrom = document.getElementById("dc-from");
+      const dcTo = document.getElementById("dc-to");
+      const dcBase = document.getElementById("dc-base");
+      if (dhStart && !dhStart.value) dhStart.value = todayISO;
+      if (dcFrom && !dcFrom.value) dcFrom.value = todayISO;
+      if (dcTo && !dcTo.value) dcTo.value = plus30ISO;
+      if (dcBase && !dcBase.value) dcBase.value = todayISO;
+
+      function calcHabiles() {
+        const start = parseISO(dhStart?.value);
+        const out = document.getElementById("dh-result");
+        if (!start || !out) return;
+        const n = Math.max(0, Math.min(3650, parseInt(document.getElementById("dh-days").value, 10) || 0));
+        const tipo = document.getElementById("dh-type").value;
+        const dir = document.getElementById("dh-dir").value === "sub" ? -1 : 1;
+        const useHolidays = document.getElementById("dh-holidays").checked;
+        const nextDayRule = document.getElementById("dh-nextday").checked;
+        const extraSet = parseExtraDates(document.getElementById("dh-extra").value);
+
+        let cur = new Date(start.getTime());
+        let counted = 0;
+        let calElapsed = 0;
+        let weekends = 0;
+        const holidaysHit = [];
+
+        if (n === 0) {
+          const check = isBusinessDay(cur, useHolidays, extraSet);
+          out.innerHTML = `
+            <div class="font-semibold text-sm text-[var(--link)]">${fmtLongES(cur)} (${toISO(cur)})</div>
+            <div class="text-[var(--muted-foreground)]">Plazo de 0 días · Estado del día: ${check.ok ? "✅ Día hábil" : `⚠️ Inhábil (${check.reason})`}</div>
+          `;
+          return;
+        }
+
+        // Si no se usa regla del día siguiente, el día de inicio cuenta si es válido
+        if (!nextDayRule) {
+          if (tipo === "calendario") {
+            counted = 1;
+          } else {
+            const c0 = isBusinessDay(cur, useHolidays, extraSet);
+            if (c0.ok) counted = 1;
+            else if (c0.reason === "Sábado" || c0.reason === "Domingo") weekends++;
+            else holidaysHit.push(`${toISO(cur)} (${c0.reason})`);
+          }
+        }
+
+        let guard = 0;
+        while (counted < n && guard < 15000) {
+          guard++;
+          cur = addCalDays(cur, dir);
+          calElapsed++;
+          if (tipo === "calendario") {
+            counted++;
+          } else {
+            const chk = isBusinessDay(cur, useHolidays, extraSet);
+            if (chk.ok) {
+              counted++;
+            } else if (chk.reason === "Sábado" || chk.reason === "Domingo") {
+              weekends++;
+            } else {
+              holidaysHit.push(`${toISO(cur)} (${chk.reason})`);
+            }
+          }
+        }
+
+        // Si es días calendario y cae en inhábil, mostrar aviso (útil para prórroga al hábil siguiente según Art. 183 CC / LPAG)
+        const endCheck = isBusinessDay(cur, useHolidays, extraSet);
+        let nextBizNote = "";
+        if (tipo === "calendario" && !endCheck.ok) {
+          let nextBiz = addCalDays(cur, 1);
+          while (!isBusinessDay(nextBiz, useHolidays, extraSet).ok) nextBiz = addCalDays(nextBiz, 1);
+          nextBizNote = `<div class="text-[11px] text-amber-600 font-medium">⚠️ Cae en ${endCheck.reason}. Si aplica prórroga al día hábil siguiente: <strong>${fmtLongES(nextBiz)}</strong>.</div>`;
+        }
+
+        out.innerHTML = `
+          <div class="text-[11px] text-[var(--muted-foreground)] uppercase tracking-wider">Fecha resultante (${dir > 0 ? "+" : "-"}${n} días ${tipo === "habiles" ? "hábiles" : "calendario"})</div>
+          <div class="text-sm font-bold text-[var(--link)]">${fmtLongES(cur)} <span class="font-mono text-xs font-normal">(${toISO(cur)})</span></div>
+          <div class="text-[11px]">• Días calendario transcurridos: <strong>${calElapsed}</strong></div>
+          ${tipo === "habiles" ? `<div class="text-[11px]">• Fines de semana omitidos: <strong>${weekends}</strong> · Feriados omitidos: <strong>${holidaysHit.length}</strong></div>` : ""}
+          ${holidaysHit.length ? `<div class="text-[11px] text-[var(--muted-foreground)]">• Feriados en el rango: ${holidaysHit.join(" · ")}</div>` : ""}
+          ${nextBizNote}
+        `;
+      }
+
+      function calcDateDiff() {
+        const d1 = parseISO(dcFrom?.value);
+        const d2 = parseISO(dcTo?.value);
+        const out = document.getElementById("dc-diff-result");
+        if (!d1 || !d2 || !out) return;
+
+        const incl = document.getElementById("dc-incl").checked;
+        const swapped = d1 > d2;
+        const start = swapped ? d2 : d1;
+        let end = swapped ? d1 : d2;
+        if (incl) end = addCalDays(end, 1);
+
+        const totalDays = Math.round((end - start) / 86400000);
+
+        // Desglose exacto años, meses, días
+        let years = end.getFullYear() - start.getFullYear();
+        let months = end.getMonth() - start.getMonth();
+        let days = end.getDate() - start.getDate();
+        if (days < 0) {
+          months -= 1;
+          const prevMonthDays = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
+          days += prevMonthDays;
+        }
+        if (months < 0) {
+          years -= 1;
+          months += 12;
+        }
+
+        const totalMonths = years * 12 + months;
+        const weeks = Math.floor(totalDays / 7);
+        const remDays = totalDays % 7;
+
+        // Contar hábiles (L-V sin feriados PE) en el intervalo
+        let biz = 0;
+        let wknd = 0;
+        let hol = 0;
+        for (let i = 0; i < totalDays; i++) {
+          const cur = addCalDays(start, i);
+          const chk = isBusinessDay(cur, true, null);
+          if (chk.ok) biz++;
+          else if (chk.reason === "Sábado" || chk.reason === "Domingo") wknd++;
+          else hol++;
+        }
+
+        out.innerHTML = `
+          ${swapped ? `<div class="text-[11px] text-amber-600">Nota: la fecha inicial era mayor que la final; se muestra la diferencia absoluta.</div>` : ""}
+          <div class="font-bold text-[var(--link)]">${years} año(s), ${months} mes(es), ${days} día(s)</div>
+          <div>• Total días calendario: <strong>${totalDays.toLocaleString("es-PE")}</strong> días (${(totalDays * 24).toLocaleString("es-PE")} horas)</div>
+          <div>• Equivalente: <strong>${totalMonths}</strong> meses y <strong>${days}</strong> días · o <strong>${weeks}</strong> semanas y <strong>${remDays}</strong> días</div>
+          <div>• En días hábiles (Perú): <strong>${biz}</strong> hábiles · ${wknd} fin de semana · ${hol} feriado(s)</div>
+        `;
+      }
+
+      function calcDateAddSub() {
+        const base = parseISO(dcBase?.value);
+        const out = document.getElementById("dc-add-result");
+        if (!base || !out) return;
+        const sign = document.getElementById("dc-op").value === "sub" ? -1 : 1;
+        const y = (parseInt(document.getElementById("dc-years").value, 10) || 0) * sign;
+        const m = (parseInt(document.getElementById("dc-months").value, 10) || 0) * sign;
+        const w = (parseInt(document.getElementById("dc-weeks").value, 10) || 0) * sign;
+        const d = (parseInt(document.getElementById("dc-days").value, 10) || 0) * sign;
+
+        // Primero años y meses preservando fin de mes si corresponde
+        const targetMonthIdx = base.getMonth() + m + y * 12;
+        const res = new Date(base.getFullYear(), targetMonthIdx, 1, 12, 0, 0);
+        const maxDayInMonth = new Date(res.getFullYear(), res.getMonth() + 1, 0).getDate();
+        res.setDate(Math.min(base.getDate(), maxDayInMonth));
+
+        // Luego semanas y días
+        const finalDt = addCalDays(res, w * 7 + d);
+        const chk = isBusinessDay(finalDt, true, null);
+
+        // Semana del año aproximada
+        const jan1 = new Date(finalDt.getFullYear(), 0, 1, 12, 0, 0);
+        const dayOfYear = Math.floor((finalDt - jan1) / 86400000) + 1;
+        const weekNum = Math.ceil((dayOfYear + jan1.getDay()) / 7);
+
+        out.innerHTML = `
+          <div class="font-bold text-[var(--link)]">${fmtLongES(finalDt)} <span class="font-mono font-normal">(${toISO(finalDt)})</span></div>
+          <div>• Día #${dayOfYear} del año · Semana ${weekNum}</div>
+          <div>• Estado calendario Perú: ${chk.ok ? "✅ Día hábil (L–V)" : `⚠️ Día inhábil (${chk.reason})`}</div>
+        `;
+      }
+
+      document.querySelectorAll("[data-dh-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [d, t] = btn.getAttribute("data-dh-preset").split(",");
+          document.getElementById("dh-days").value = d;
+          document.getElementById("dh-type").value = t;
+          calcHabiles();
+        });
+      });
+
+      ["dh-start", "dh-days", "dh-type", "dh-dir", "dh-holidays", "dh-nextday", "dh-extra"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", calcHabiles);
+        if (el) el.addEventListener("change", calcHabiles);
+      });
+      ["dc-from", "dc-to", "dc-incl"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", calcDateDiff);
+        if (el) el.addEventListener("change", calcDateDiff);
+      });
+      ["dc-base", "dc-op", "dc-years", "dc-months", "dc-weeks", "dc-days"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", calcDateAddSub);
+        if (el) el.addEventListener("change", calcDateAddSub);
+      });
+
+      calcHabiles();
+      calcDateDiff();
+      calcDateAddSub();
+    })();
 
     // --- Controlador interactivo del búho QUORUM ---
     (function initQuorumMascot() {
