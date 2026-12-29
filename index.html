@@ -505,6 +505,10 @@
               <div class="font-semibold">✅ Bases Integradas</div>
               <div class="text-[11px] text-[var(--muted-foreground)]">Reglas definitivas PLADICOP</div>
             </button>
+            <button data-exp-gen="remision-muestrario" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📦 Remisión de Muestrario</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Condicional (solo Bienes si se pidió)</div>
+            </button>
             <button data-exp-gen="acta-buena-pro" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
               <div class="font-semibold">🏆 Acta de Buena Pro</div>
               <div class="text-[11px] text-[var(--muted-foreground)]">Evaluación y calificación</div>
@@ -1470,7 +1474,9 @@ Regístrese, comuníquese y cúmplase.
               { id: "f3-1", label: "Consultas y observaciones", go: "bases", branch: "¿Consultas Técnicas? SÍ → Informe al Área Técnica · NO → Absolución directa", gen: "remision-tecnica", genLabel: "🔧 Inf. Área Téc." },
               { id: "f3-2", label: "Pliego de absolución de consultas", go: "bases", gen: "pliego-consultas", genLabel: "⚖️ Pliego" },
               { id: "f3-3", label: "Bases Integradas", go: "bases", gen: "bases-integradas", genLabel: "✅ Integradas" },
-              { id: "f3-4", label: "Presentación de ofertas, revisión y evaluación", go: "bases" },
+              { id: "f3-4", label: "Presentación de ofertas (y de muestras, si aplica)", go: "bases" },
+              { id: "f3-4m", label: "Presentación de muestras y remisión al Área Usuaria (Condicional · Solo Bienes)", go: "bases", branch: `${f.tipo === "Bienes" ? "Aplica si se pidió en el Requerimiento" : `Expediente actual: ${f.tipo} (solo aplica a Bienes)`} · Se presentan junto con las ofertas y se remiten al Área Usuaria para evaluación técnica previa.`, gen: "remision-muestrario", genLabel: "📦 Remisión Muestrario" },
+              { id: "f3-4b", label: "Revisión y evaluación de ofertas", go: "bases" },
               { id: "f3-5", label: "Acta de evaluación, calificación y buena pro", go: "bases", branch: "¿Hay apelación? SÍ → Tramitar y resolver · NO → Buena pro consentida", gen: "acta-buena-pro", genLabel: "🏆 Buena Pro" },
               { id: "f3-5b", label: "Revisión de documentos para perfeccionamiento del contrato", go: "bases", branch: "Garantías (Art. 61), consorcio legalizado, CCI, pólizas · ¿Observaciones? SÍ → Subsanación · NO → Suscripción", gen: "rev-perfeccionamiento", genLabel: "📑 Rev. Perfecc." },
               { id: "f3-6", label: "Elaborar y suscribir contrato", go: "bases", gen: "contrato-proforma", genLabel: "✍️ Contrato" }
@@ -1858,6 +1864,27 @@ ASUNTO   : Traslado de consultas y observaciones técnicas — "${f.name}"
 FECHA    : ${fecha}
 
 Habiéndose recibido consultas y/u observaciones de índole técnico durante la etapa respectiva en PLADICOP sobre el procedimiento ${proc} ("${f.name}"), se remiten los extremos técnicos para que, en el plazo perentorio de [COMPLETAR: __ días hábiles], emitan el pronunciamiento técnico sustentado (Art. 5.1 Ley N.° 32069 y criterios OECE-DSAT) a fin de elaborar el Pliego de Absolución y las Bases Integradas.`
+          },
+          "remision-muestrario": {
+            title: "Documento de Remisión de Muestrario al Área Usuaria (Fase 3 · Solo Bienes)",
+            checkIdx: 11,
+            body: `INFORME / MEMORANDO DE REMISIÓN DE MUESTRARIO PARA EVALUACIÓN TÉCNICA
+A        : [COMPLETAR: Área Usuaria / Área Técnica]
+DE       : ${f.organo} (DEC / Comité)
+ASUNTO   : Remisión de muestras (muestrario) presentadas junto con las ofertas — "${f.name}"
+FECHA    : ${fecha}
+
+I. ANTECEDENTES Y CARÁCTER CONDICIONAL (SOLO BIENES)
+En el marco del procedimiento ${proc} ("${f.name}", tipo: ${f.tipo}, cuantía: ${montoTxt}), y habiéndose establecido en el Requerimiento (EETT) y en las Bases Integradas la presentación obligatoria de muestras junto con las ofertas, se procede a remitir el muestrario recibido para su evaluación técnica previa a la evaluación de ofertas.
+(Nota: Este trámite aplica únicamente a contrataciones de Bienes cuando el Requerimiento así lo exige.)
+
+II. DETALLE DEL MUESTRARIO REMITIDO
+1. Postor: [COMPLETAR: Razón Social] | Ítem/Lote: [COMPLETAR] | Muestra: [COMPLETAR: Descripción, cantidad, marca/lote, estado/precinto]
+2. Postor: [COMPLETAR: Razón Social] | Ítem/Lote: [COMPLETAR] | Muestra: [COMPLETAR: Descripción, cantidad, marca/lote, estado/precinto]
+
+III. EVALUACIÓN POR EL ÁREA USUARIA Y PLAZO
+Se remiten las muestras para que el Área Usuaria ejecute las pruebas y verificaciones objetivas previstas en las Bases Integradas / EETT, debiendo remitir su Informe de Evaluación Técnica de Muestras en el plazo de [COMPLETAR: __ días hábiles], indicando de manera motivada si cada muestra CUMPLE o NO CUMPLE con las especificaciones técnicas, previo a la etapa de evaluación de ofertas y otorgamiento de la Buena Pro.
+Se deja constancia de la cadena de custodia para la posterior devolución de muestras no adjudicadas.`
           },
           "acta-buena-pro": {
             title: "Acta de Evaluación, Calificación y Otorgamiento de Buena Pro (Fase 3)",
