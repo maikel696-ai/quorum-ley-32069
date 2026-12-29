@@ -1,0 +1,16 @@
+{
+  "name": "QUORUM — Asesor Ley N.° 32069",
+  "short_name": "QUORUM",
+  "description": "Asesor virtual y gestor de expedientes en contrataciones públicas (Ley N.° 32069)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

@@ -1,0 +1,2235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="QUORUM" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>QUORUM — Asesor Virtual en Contrataciones Públicas (Ley N.° 32069)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @keyframes quorumFloat {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.025); }
+    }
+    @keyframes quorumSpeak {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      25% { transform: translateY(-5px) scale(1.05) rotate(-2deg); }
+      75% { transform: translateY(-3px) scale(1.04) rotate(2deg); }
+    }
+    @keyframes quorumHop {
+      0% { transform: translateY(0) scale(1); }
+      35% { transform: translateY(-10px) scale(1.08) rotate(-4deg); }
+      70% { transform: translateY(2px) scale(0.97) rotate(3deg); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes quorumRingPulse {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    #quorum-stage {
+      perspective: 600px;
+    }
+    #quorum-avatar {
+      animation: quorumFloat 3.6s ease-in-out infinite;
+      transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+      will-change: transform;
+    }
+    #quorum-stage.is-speaking #quorum-avatar {
+      animation: quorumSpeak 0.55s ease-in-out infinite;
+    }
+    #quorum-stage.is-thinking #quorum-avatar {
+      animation: quorumFloat 1.1s ease-in-out infinite;
+    }
+    #quorum-stage.is-hop #quorum-avatar {
+      animation: quorumHop 0.55s ease-out;
+    }
+    #quorum-ring {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #quorum-stage.is-speaking #quorum-ring,
+    #quorum-stage.is-thinking #quorum-ring {
+      opacity: 1;
+      animation: quorumRingPulse 1.2s ease-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-5">
+  <!-- Lock Screen / Acceso con Clave o Cuenta Supabase -->
+  <div id="quorum-lock-screen" class="fixed inset-0 z-50 bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+    <form id="quorum-lock-form" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 max-w-sm w-full space-y-3 text-center shadow-2xl">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-[var(--primary)]/15 border border-[var(--primary)] flex items-center justify-center text-3xl">🦉</div>
+      <div>
+        <h2 class="text-lg font-bold">QUORUM · Acceso Seguro</h2>
+        <p id="quorum-lock-sub" class="text-xs text-[var(--muted-foreground)] mt-1">Ingresa tu clave de acceso para abrir tus expedientes y asesoría (Ley N.° 32069).</p>
+      </div>
+      <div id="quorum-sb-fields" class="hidden space-y-2 text-left">
+        <input id="quorum-lock-email" type="email" placeholder="Correo electrónico" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm" />
+      </div>
+      <input id="quorum-lock-input" type="password" inputmode="text" placeholder="Clave de acceso (inicial: 32069)" class="w-full px-3.5 py-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm text-center tracking-widest" required />
+      <div id="quorum-lock-err" class="hidden text-xs text-[var(--error)] font-medium">Clave incorrecta. Intenta nuevamente.</div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold hover:opacity-90 cursor-pointer">
+        🔓 Ingresar a QUORUM
+      </button>
+      <button id="quorum-sb-signup" type="button" class="hidden w-full py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] text-xs font-medium cursor-pointer">
+        ✨ Crear cuenta nueva en equipo
+      </button>
+      <p id="quorum-lock-hint" class="text-[11px] text-[var(--muted-foreground)]">Clave por defecto: <code>32069</code> · Puedes cambiarla o conectar Supabase en ⚙️ Configuración.</p>
+    </form>
+  </div>
+
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Top Bar: Muse-style Companion Header -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div id="quorum-stage" class="relative shrink-0 cursor-pointer select-none" title="Haz clic en QUORUM para un consejo rápido">
+          <span id="quorum-ring" class="absolute -inset-1.5 rounded-2xl border-2 border-[var(--primary)]"></span>
+          <img
+            id="quorum-avatar"
+            src="data:image/jpeg;base64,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"
+            alt="Avatar de QUORUM"
+            class="w-16 h-16 rounded-2xl object-cover border-2 border-[var(--primary)]"
+            onerror="this.style.display='none'; document.getElementById('avatar-fallback').style.display='flex';"
+          />
+          <div id="avatar-fallback" style="display:none" class="w-16 h-16 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] items-center justify-center font-bold text-xl">
+            Q
+          </div>
+          <span title="En línea" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[var(--success)] border-2 border-[var(--card)]"></span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">QUORUM</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">Asesor Ley N.° 32069</span>
+          </div>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)] truncate">Tu compañero virtual de equipo · OECE / TCP / PLADICOP · UIT 2026: S/ 5,500</p>
+        </div>
+      </div>
+
+      <!-- Mode & API Config -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-voice-toggle" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)] transition cursor-pointer">
+          🔊 Lectura en voz: OFF
+        </button>
+        <button id="btn-api-modal" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-[var(--content)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer">
+          ⚙️ Conectar IA (opcional)
+        </button>
+        <button id="btn-lock-app" title="Bloquear app con clave" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)] transition cursor-pointer">
+          🔒 Bloquear
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex gap-2 overflow-x-auto whitespace-nowrap pb-1">
+      <button data-tab="chat" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer">💬 Hablar con QUORUM</button>
+      <button data-tab="expedientes" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer">📁 Expedientes / Procesos</button>
+      <button data-tab="docs" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer">📄 Redactor de Expediente</button>
+      <button data-tab="calc" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer">🧮 Calculadoras 32069</button>
+      <button data-tab="normas" class="nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer">📰 Novedades y Normas</button>
+    </nav>
+
+    <!-- TAB 1: CHAT COMPANION -->
+    <section id="tab-chat" class="tab-panel grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Left: Quick Prompts / Companion Status -->
+      <aside class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Consultas rápidas</div>
+        <div class="space-y-2 text-xs">
+          <button class="quick-q w-full text-left p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+            ¿Qué procedimiento corresponde según el monto en 2026?
+          </button>
+          <button class="quick-q w-full text-left p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+            ¿Cuándo es obligatoria la JPRD en obras?
+          </button>
+          <button class="quick-q w-full text-left p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+            Plazos y garantía para apelar ante el TCP o la Entidad
+          </button>
+          <button class="quick-q w-full text-left p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition cursor-pointer">
+            Reglas clave de contratos menores (≤ 8 UIT)
+          </button>
+        </div>
+        <div id="ai-status-box" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">Modo actual: Local integrado</div>
+          <p>Responde consultas clave al instante sin API Key. Si conectas una API Key de Gemini en <strong>⚙️ Conectar IA</strong>, responde cualquier caso abierto en vivo.</p>
+        </div>
+      </aside>
+
+      <!-- Right: Chat Stream -->
+      <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between min-h-[420px]">
+        <div id="chat-messages" class="space-y-3 overflow-y-auto max-h-[420px] pr-1 pb-3">
+          <div class="flex items-start gap-2.5">
+            <img src="data:image/jpeg;base64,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" alt="QUORUM" class="w-8 h-8 rounded-full object-cover shrink-0 border border-[var(--primary)]" onerror="this.style.display='none'" />
+            <div class="rounded-2xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs sm:text-sm space-y-1.5 max-w-xl">
+              <div class="font-semibold text-xs text-[var(--link)]">QUORUM</div>
+              <p>¡Hola! Soy <strong>QUORUM</strong>, tu compañero especialista en contrataciones con el Estado bajo la <strong>Ley N.° 32069</strong> y el D.S. N.° 009-2025-EF.</p>
+              <p class="text-xs text-[var(--muted-foreground)]">Pregúntame sobre procedimientos, plazos, JPRD, apelaciones o pásate a la pestaña <strong>Redactor de Expediente</strong> para generar informes, actas y cartas listos para Word.</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="chat-form" class="pt-3 border-t border-[var(--border)] flex items-center gap-2">
+          <button type="button" id="btn-mic" title="Dictar por voz" class="px-3 py-2 rounded-xl border border-[var(--border)] text-xs hover:bg-[var(--content)] transition cursor-pointer shrink-0">
+            🎙️
+          </button>
+          <input
+            id="chat-input"
+            type="text"
+            placeholder="Escríbele o díctale a Quorum..."
+            class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs sm:text-sm focus:outline-none focus:border-[var(--primary)]"
+          />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer shrink-0">
+            Enviar
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXPEDIENTES / PROCESOS INDIVIDUALES -->
+    <section id="tab-expedientes" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <!-- Left: Carpetas de Procesos -->
+      <aside class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Carpetas de Expedientes</div>
+          <div class="flex gap-1.5">
+            <button id="exp-export-btn" title="Exportar carpeta actual (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">⬇ JSON</button>
+            <label title="Importar carpeta (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">
+              ⬆ Importar<input id="exp-import-input" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Crear nueva carpeta -->
+        <form id="exp-new-form" class="space-y-2 p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs">
+          <div class="font-semibold text-[var(--foreground)]">+ Nuevo Proceso / Expediente</div>
+          <input id="exp-new-name" type="text" placeholder="Ej. LPA-002-2026 - Adquisición de..." class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="exp-new-tipo" class="px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+              <option value="Bienes">Bienes</option>
+              <option value="Servicios">Servicios</option>
+              <option value="Consultoría">Consultoría</option>
+              <option value="Obras">Obras</option>
+            </select>
+            <input id="exp-new-monto" type="number" min="1" placeholder="Monto (S/)" class="px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          </div>
+          <button type="submit" class="w-full py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+            📁 Crear carpeta de expediente
+          </button>
+        </form>
+
+        <!-- Lista de carpetas -->
+        <div id="exp-folder-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1 text-xs"></div>
+      </aside>
+
+      <!-- Right: Espacio de Trabajo del Expediente Activo -->
+      <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+        <!-- Encabezado del expediente activo -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="exp-active-title" class="text-base font-bold truncate">Selecciona o crea un expediente</h2>
+              <span id="exp-active-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--content)] border border-[var(--border)]"></span>
+            </div>
+            <p id="exp-active-meta" class="text-xs text-[var(--muted-foreground)] mt-0.5"></p>
+          </div>
+          <div class="text-right text-xs shrink-0">
+            <div id="exp-progress-text" class="font-semibold text-[var(--link)]">0 / 12 obligatorios</div>
+            <div class="w-36 h-2 rounded-full bg-[var(--content)] overflow-hidden mt-1 border border-[var(--border)]">
+              <div id="exp-progress-bar" class="h-full bg-[var(--primary)] transition-all" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-navegación de fases del expediente -->
+        <div class="flex gap-1.5 flex-wrap text-xs">
+          <button data-exp-step="flujo" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">🗺️ Flujo desde 0</button>
+          <button data-exp-step="req" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">1. Requerimiento</button>
+          <button data-exp-step="prep" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">2. Actos Preparatorios</button>
+          <button data-exp-step="bases" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">3. Bases y Selección</button>
+          <button data-exp-step="check" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">4. Checklist</button>
+          <button data-exp-step="refs" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">📚 Referencias</button>
+        </div>
+
+        <!-- Paso 0: Flujograma Interactivo de 3 Fases (desde 0) -->
+        <div id="exp-panel-flujo" class="exp-panel space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold">Flujo del Procedimiento de Contratación desde 0 (3 Fases)</div>
+              <div class="text-[var(--muted-foreground)]">Haz clic en cualquier hito para marcar su avance o generar su documento directamente.</div>
+            </div>
+            <span id="exp-flow-summary" class="text-[11px] font-semibold text-[var(--link)]"></span>
+          </div>
+          <div id="exp-flow-container" class="space-y-3"></div>
+        </div>
+
+        <!-- Paso 1: Requerimiento (Subir y Revisar) -->
+        <div id="exp-panel-req" class="exp-panel hidden space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+            <div>
+              <div class="font-semibold">Subir Requerimiento (TDR / EETT / ETO)</div>
+              <div class="text-[var(--muted-foreground)]">Sube un archivo (.txt, .md, .csv) o pega el texto abajo para que QUORUM lo audite bajo la Ley N.° 32069.</div>
+            </div>
+            <label class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer shrink-0">
+              📎 Subir archivo<input id="exp-req-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" class="hidden" />
+            </label>
+          </div>
+          <div id="exp-req-filename" class="text-[11px] text-[var(--muted-foreground)]"></div>
+          <textarea id="exp-req-text" rows="5" placeholder="Pega aquí el Requerimiento, TDR o EETT del área usuaria (objeto, finalidad pública, plazo, requisitos de calificación, penalidades, conformidad)..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="exp-btn-review-req" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+              🔍 Revisar Requerimiento con QUORUM
+            </button>
+            <button data-exp-gen="devolucion-req" class="exp-gen-btn px-3 py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">
+              ↩️ Generar Devolución Documentada
+            </button>
+            <button id="exp-btn-save-req" class="px-3 py-2 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">
+              💾 Guardar en expediente
+            </button>
+          </div>
+          <div id="exp-req-review-out" class="hidden p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] whitespace-pre-wrap leading-relaxed"></div>
+        </div>
+
+        <!-- Paso 2: Actos Preparatorios (Órgano, Informe Gerencia Municipal, Anexos 1-2, Estrategia, Aprobación Bases) -->
+        <div id="exp-panel-prep" class="exp-panel hidden space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2">
+            <div class="font-semibold">Evaluador Determinado (Fase 1 → Fase 2 · Art. 25 Ley N.° 32069)</div>
+            <div class="flex flex-wrap gap-3">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="exp-organo" value="Oficial de Compra (DEC)" class="exp-organo-radio" />
+                <span>Oficial de Compra / Comprador Público (DEC)</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="exp-organo" value="Comité / Jurado" class="exp-organo-radio" />
+                <span>Comité / Jurado de Selección</span>
+              </label>
+            </div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">
+              Base normativa: Guía de Actuaciones Preparatorias y Formato de Estrategia de Contratación (R.D. N.° 0013-2026-EF/54.01 y actualización R.D. N.° 0019-2026-EF/54.01).
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button data-exp-gen="anexo1" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📋 Anexo N.° 1 (Formato de Interacción)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Determinar formato e interacción con el mercado</div>
+            </button>
+            <button data-exp-gen="estrategia" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">🧭 Estrategia de Contratación</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Formato R.D. N.° 0013-2026-EF/54.01</div>
+            </button>
+            <button data-exp-gen="informe-comite" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📄 Informe a Gerencia Municipal (Comité)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Solicitando designación de Comité o sustento DEC</div>
+            </button>
+            <button data-exp-gen="anexo2" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📋 Anexo N.° 2 (Aprobación Expediente)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Valor, indagación y aprobación del expediente</div>
+            </button>
+            <button data-exp-gen="acta-aprob-bases" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer sm:col-span-2">
+              <div class="font-semibold">📝 Acta de Aprobación de Bases (previo a Convocatoria)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Paso final de Fase 2 antes de convocar en PLADICOP</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Paso 3: Bases, Consultas Técnicas, Evaluación, Buena Pro y Contrato (Fase 3) -->
+        <div id="exp-panel-bases" class="exp-panel hidden space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
+            <div class="font-semibold">Fase 2–3: Bases Estándar → Consultas y Observaciones → Buena Pro → Contrato</div>
+            <div class="text-[var(--muted-foreground)] mt-0.5">
+              Si hay consultas técnicas se remite informe al Área Técnica; luego Pliego, Bases Integradas, Evaluación/Buena Pro (y apelación si hubiera) hasta suscripción del contrato.
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <button data-exp-gen="bases-estandar" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📘 Bases Estándar</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Según tipo y cuantía</div>
+            </button>
+            <button data-exp-gen="remision-tecnica" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">🔧 Remisión Área Técnica</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Si hay consultas técnicas</div>
+            </button>
+            <button data-exp-gen="pliego-consultas" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">⚖️ Pliego Absolución</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Consultas y observaciones</div>
+            </button>
+            <button data-exp-gen="bases-integradas" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">✅ Bases Integradas</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Reglas definitivas PLADICOP</div>
+            </button>
+            <button data-exp-gen="acta-buena-pro" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">🏆 Acta de Buena Pro</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Evaluación y calificación</div>
+            </button>
+            <button data-exp-gen="rev-perfeccionamiento" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">📑 Rev. Perfeccionamiento</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Garantías, consorcio y requisitos</div>
+            </button>
+            <button data-exp-gen="contrato-proforma" class="exp-gen-btn p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left cursor-pointer">
+              <div class="font-semibold">✍️ Contrato / Suscripción</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Tras revisión y consentimiento</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Visor de documento generado dentro del expediente (compartido por Pasos 1, 2 y 3) -->
+        <div id="exp-doc-viewer" class="hidden space-y-2 border-t border-[var(--border)] pt-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div id="exp-doc-title" class="text-xs font-semibold text-[var(--link)]">Documento generado</div>
+            <div class="flex gap-2">
+              <button id="exp-doc-save-ref" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">📚 Guardar en Referencias</button>
+              <button id="exp-doc-copy" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">📋 Copiar</button>
+              <button id="exp-doc-dl" class="px-2.5 py-1 rounded-lg text-xs bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">⬇ Descargar .doc</button>
+            </div>
+          </div>
+          <pre id="exp-doc-pre" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[260px] leading-relaxed"></pre>
+        </div>
+
+        <!-- Paso 4: Checklist de Documentos Obligatorios -->
+        <div id="exp-panel-check" class="exp-panel hidden space-y-2 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] text-[var(--muted-foreground)]">
+            Marca cada documento obligatorio conforme avance este proceso individual. El progreso se guarda por carpeta.
+          </div>
+          <div id="exp-checklist-items" class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Paso 5: Biblioteca de Documentos de Referencia (para reutilizar en futuros documentos) -->
+        <div id="exp-panel-refs" class="exp-panel hidden space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2">
+            <div class="font-semibold">Repositorio de Documentación de Referencia</div>
+            <div class="text-[var(--muted-foreground)]">
+              Sube o pega modelos propios (informes, devoluciones, anexos, actas, contratos) para almacenarlos como referencia y citarlos automáticamente en nueva documentación.
+            </div>
+            <form id="exp-ref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <input id="exp-ref-title" type="text" placeholder="Nombre del documento (ej. Modelo Informe Comité)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+              <select id="exp-ref-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                <option value="Requerimiento">Requerimiento / Devolución</option>
+                <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
+                <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
+                <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
+                <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
+                <option value="Otro">Otro documento</option>
+              </select>
+              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
+                  📎 Cargar archivo (.txt/.md/.pdf/.docx)<input id="exp-ref-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" class="hidden" />
+                </label>
+                <span id="exp-ref-file-label" class="text-[11px] text-[var(--muted-foreground)]"></span>
+              </div>
+              <textarea id="exp-ref-content" rows="3" placeholder="Contenido o extracto clave de referencia (si subiste PDF/Word, pega aquí el texto que quieras usar como modelo)..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
+              <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                💾 Guardar en biblioteca de referencias
+              </button>
+            </form>
+          </div>
+          <div id="exp-ref-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DOCUMENT GENERATOR -->
+    <section id="tab-docs" class="tab-panel hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-semibold">Generador de Documentos del Expediente</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1 sm:col-span-2">
+            <span class="text-[var(--muted-foreground)] font-medium">Tipo de documento</span>
+            <select id="doc-type" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <option value="informe">Informe Técnico-Legal (Ampliación / Adicional / Sustento)</option>
+              <option value="acta">Acta de Admisión, Calificación y Buena Pro</option>
+              <option value="carta">Carta Notarial de Apercibimiento (Resolución)</option>
+              <option value="resolucion">Proyecto de Resolución (Aprobación / Designación)</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Entidad / Área</span>
+            <input id="doc-entidad" type="text" placeholder="Ej. Municipalidad Distrital..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">N.° Contrato o Proceso</span>
+            <input id="doc-proceso" type="text" placeholder="Ej. LP-ABR-004-2026 / Contrato 012" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Contratista / Postor</span>
+            <input id="doc-proveedor" type="text" placeholder="Ej. Constructora Andina S.A.C." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Monto (S/)</span>
+            <input id="doc-monto" type="text" placeholder="Ej. 450,000.00" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1 sm:col-span-2">
+            <span class="text-[var(--muted-foreground)]">Hechos / Objeto / Sustento principal</span>
+            <textarea id="doc-hechos" rows="3" placeholder="Ej. Solicitud de ampliación de plazo por 10 días calendario debido a lluvias intensas registradas en el cuaderno de incidencias..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]"></textarea>
+          </label>
+        </div>
+        <button id="btn-gen-doc" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs sm:text-sm font-medium hover:opacity-90 transition cursor-pointer">
+          Generar documento completo
+        </button>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold">Vista previa lista para expediente</h3>
+          <div class="flex gap-2">
+            <button id="btn-copy-doc" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">📋 Copiar</button>
+            <button id="btn-dl-doc" class="px-2.5 py-1 rounded-lg text-xs bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">⬇ Descargar .doc</button>
+          </div>
+        </div>
+        <pre id="doc-output" class="flex-1 rounded-xl bg-[var(--content)] border border-[var(--border)] p-3.5 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[380px] leading-relaxed"></pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: CALCULATORS -->
+    <section id="tab-calc" class="tab-panel hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Penalidad por Mora -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-semibold">Calculadora de Penalidad por Mora (Art. 120 Regl.)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Objeto</span>
+            <select id="c-tipo" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <option value="bs">Bienes o Servicios</option>
+              <option value="obra">Obra</option>
+              <option value="cons">Consultoría de Obra</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Monto vigente (S/)</span>
+            <input id="c-monto" type="number" value="500000" min="1" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Plazo vigente (días cal.)</span>
+            <input id="c-plazo" type="number" value="90" min="1" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Días de atraso</span>
+            <input id="c-atraso" type="number" value="10" min="0" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+        </div>
+        <div id="c-result" class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1 font-mono"></div>
+      </div>
+
+      <!-- Procedimiento / Apelación / JPRD -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+        <h2 class="text-base font-semibold">Clasificador Rápido 2026 (UIT = S/ 5,500)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Tipo de contratación</span>
+            <select id="p-tipo" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+              <option value="bienes">Bienes</option>
+              <option value="servicios">Servicios / Consultoría</option>
+              <option value="obras">Obras</option>
+            </select>
+          </label>
+          <label class="space-y-1">
+            <span class="text-[var(--muted-foreground)]">Cuantía estimada (S/)</span>
+            <input id="p-monto" type="number" value="320000" min="1" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          </label>
+        </div>
+        <div id="p-result" class="p-3.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs space-y-1.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: NOVEDADES Y NORMAS (EL PERUANO / MEF / OECE) -->
+    <section id="tab-normas" class="tab-panel hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold">Radar de Modificaciones y Directivas (El Peruano / MEF / OECE)</h2>
+            <p class="text-[var(--muted-foreground)]">Actualizado al 29/12/2026 · Consulta qué cambió en la Ley N.° 32069, Reglamento, Bases y Directivas.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="normas-copy-prompt" class="px-3 py-1.5 rounded-xl border border-[var(--border)] hover:bg-[var(--content)] font-medium cursor-pointer">
+              📋 Actualizar con QUORUM
+            </button>
+            <button id="normas-toggle-add" class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">
+              + Registrar nueva norma
+            </button>
+          </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="flex flex-wrap gap-2">
+          <input id="normas-search" type="text" placeholder="Buscar por número, directiva, palabra clave..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
+          <select id="normas-cat" class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+            <option value="Todas">Todas las categorías</option>
+            <option value="El Peruano / OECE">El Peruano / OECE</option>
+            <option value="Bases Estándar">Bases Estándar</option>
+            <option value="Reglamento / Ley">Reglamento / Ley</option>
+            <option value="Actos Preparatorios">Actos Preparatorios</option>
+          </select>
+        </div>
+
+        <!-- Formulario para registrar nueva norma -->
+        <form id="normas-add-form" class="hidden p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="normas-new-title" type="text" placeholder="Ej. D.S. N.° 250-2026-EF o Directiva..." class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+          <input id="normas-new-date" type="text" placeholder="Fecha (ej. 30/12/2026)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+          <select id="normas-new-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+            <option value="El Peruano / OECE">El Peruano / OECE</option>
+            <option value="Bases Estándar">Bases Estándar</option>
+            <option value="Reglamento / Ley">Reglamento / Ley</option>
+            <option value="Actos Preparatorios">Actos Preparatorios</option>
+          </select>
+          <input id="normas-new-url" type="url" placeholder="URL oficial (gob.pe / elperuano.pe)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+          <textarea id="normas-new-summary" rows="2" placeholder="Resumen de la modificación o impacto en contrataciones..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required></textarea>
+          <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium cursor-pointer">
+            💾 Guardar en el radar normativo
+          </button>
+        </form>
+
+        <!-- Lista de normas y novedades -->
+        <div id="normas-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Optional API Key, Security & Supabase Modal -->
+  <div id="api-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 max-w-md w-full space-y-3 max-h-[90vh] overflow-y-auto">
+      <h3 class="text-base font-semibold">Configuración · IA, Clave y Nube (Supabase)</h3>
+      <p class="text-xs text-[var(--muted-foreground)]">Conecta tu Gemini API Key y/o tu base de datos gratuita en Supabase para múltiples usuarios en la nube.</p>
+      <input id="api-key-input" type="password" placeholder="Pega tu Gemini API Key (AIza...)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+      <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+        <label class="text-xs font-medium">🔑 Clave local de acceso (por defecto: 32069)</label>
+        <input id="app-pin-input" type="password" placeholder="Nueva clave local (opcional)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+      </div>
+      <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
+        <label class="text-xs font-medium">☁️ Base de Datos Supabase (Plan Gratis — Multiusuario)</label>
+        <input id="sb-url-input" type="url" placeholder="Project URL (ej. https://xxxx.supabase.co)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+        <input id="sb-key-input" type="password" placeholder="Anon Public Key (eyJ...)" class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs" />
+        <div id="sb-status-text" class="text-[11px] text-[var(--muted-foreground)]"></div>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button id="btn-sb-sync" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">☁️ Sincronizar</button>
+        <button id="btn-api-clear" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] cursor-pointer">Desconectar</button>
+        <button id="btn-api-close" class="px-3 py-1.5 rounded-xl text-xs border border-[var(--border)] cursor-pointer">Cancelar</button>
+        <button id="btn-api-save" class="px-3 py-1.5 rounded-xl text-xs bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tabs
+    const navTabs = document.querySelectorAll(".nav-tab");
+    const panels = document.querySelectorAll(".tab-panel");
+    let activeTab = "chat";
+
+    function switchTab(name) {
+      activeTab = name;
+      navTabs.forEach(t => {
+        const on = t.dataset.tab === name;
+        t.className = "nav-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer " +
+          (on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--content)]");
+      });
+      panels.forEach(p => p.classList.toggle("hidden", p.id !== `tab-${name}`));
+    }
+    navTabs.forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+    switchTab("chat");
+
+    // Voice TTS & STT
+    let voiceEnabled = false;
+    const btnVoice = document.getElementById("btn-voice-toggle");
+    btnVoice.onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      btnVoice.textContent = voiceEnabled ? "🔊 Lectura en voz: ON" : "🔊 Lectura en voz: OFF";
+      if (!voiceEnabled && window.speechSynthesis) window.speechSynthesis.cancel();
+    };
+    function speak(text) {
+      if (!voiceEnabled || !window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*_`#]/g, ""));
+      u.lang = "es-PE";
+      window.speechSynthesis.speak(u);
+    }
+
+    const btnMic = document.getElementById("btn-mic");
+    const chatInput = document.getElementById("chat-input");
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "es-PE";
+      rec.onresult = (e) => {
+        chatInput.value = e.results[0][0].transcript;
+      };
+      btnMic.onclick = () => {
+        try { rec.start(); } catch {}
+      };
+    } else {
+      btnMic.title = "Dictado no soportado en este navegador";
+      btnMic.classList.add("opacity-50");
+    }
+
+    // Safe storage (persiste en localStorage, sessionStorage y window.name como respaldo)
+    const memStore = {};
+    function readWinStore() {
+      try {
+        if (window.name && window.name.startsWith("QUORUM_STORE:")) {
+          return JSON.parse(window.name.slice("QUORUM_STORE:".length)) || {};
+        }
+      } catch {}
+      return {};
+    }
+    function writeWinStore(obj) {
+      try { window.name = "QUORUM_STORE:" + JSON.stringify(obj); } catch {}
+    }
+    function safeGetKey(name) {
+      try { const v = window.localStorage.getItem(name); if (v) return v; } catch {}
+      try { const v = window.sessionStorage.getItem(name); if (v) return v; } catch {}
+      const ws = readWinStore();
+      return ws[name] || memStore[name] || "";
+    }
+    function safeSetKey(name, val) {
+      memStore[name] = val;
+      try { window.localStorage.setItem(name, val); } catch {}
+      try { window.sessionStorage.setItem(name, val); } catch {}
+      const ws = readWinStore(); ws[name] = val; writeWinStore(ws);
+    }
+    function safeRemoveKey(name) {
+      delete memStore[name];
+      try { window.localStorage.removeItem(name); } catch {}
+      try { window.sessionStorage.removeItem(name); } catch {}
+      const ws = readWinStore(); delete ws[name]; writeWinStore(ws);
+    }
+
+    // API Key modal
+    const modal = document.getElementById("api-modal");
+    const apiInput = document.getElementById("api-key-input");
+    const statusBox = document.getElementById("ai-status-box");
+    const btnApiModal = document.getElementById("btn-api-modal");
+
+    function refreshApiStatus() {
+      const k = safeGetKey("quorum_gemini_key");
+      if (k) {
+        statusBox.innerHTML = `<div class="font-semibold text-[var(--success)]">🟢 IA en vivo conectada (persistente)</div><p>QUORUM responderá cualquier consulta abierta usando Gemini + reglas de la Ley N.° 32069. Tu clave permanece guardada.</p>`;
+        if (btnApiModal) {
+          btnApiModal.textContent = "🟢 IA Conectada";
+          btnApiModal.classList.add("border-[var(--success)]");
+        }
+      } else {
+        statusBox.innerHTML = `<div class="font-semibold text-[var(--foreground)]">Modo actual: Local integrado</div><p>Responde consultas clave al instante sin API Key. Si conectas una API Key de Gemini en <strong>⚙️ Conectar IA</strong>, quedará guardada en tu navegador.</p>`;
+        if (btnApiModal) {
+          btnApiModal.textContent = "⚙️ Conectar IA (opcional)";
+          btnApiModal.classList.remove("border-[var(--success)]");
+        }
+      }
+    }
+    btnApiModal.onclick = () => {
+      apiInput.value = safeGetKey("quorum_gemini_key");
+      modal.classList.remove("hidden");
+    };
+    document.getElementById("btn-api-close").onclick = () => modal.classList.add("hidden");
+    document.getElementById("btn-api-save").onclick = () => {
+      if (apiInput.value.trim()) safeSetKey("quorum_gemini_key", apiInput.value.trim());
+      modal.classList.add("hidden");
+      refreshApiStatus();
+    };
+    document.getElementById("btn-api-clear").onclick = () => {
+      safeRemoveKey("quorum_gemini_key");
+      modal.classList.add("hidden");
+      refreshApiStatus();
+    };
+    refreshApiStatus();
+
+    // Chat logic
+    const chatMessages = document.getElementById("chat-messages");
+    function addMessage(sender, text) {
+      const wrap = document.createElement("div");
+      if (sender === "user") {
+        wrap.className = "flex justify-end";
+        wrap.innerHTML = `<div class="rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] px-3.5 py-2.5 text-xs sm:text-sm max-w-xl">${text}</div>`;
+      } else {
+        wrap.className = "flex items-start gap-2.5";
+        wrap.innerHTML = `
+          <img src="data:image/jpeg;base64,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" alt="QUORUM" class="w-8 h-8 rounded-full object-cover shrink-0 border border-[var(--primary)]" onerror="this.style.display='none'" />
+          <div class="rounded-2xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs sm:text-sm space-y-1 max-w-xl whitespace-pre-wrap"><div class="font-semibold text-xs text-[var(--link)]">QUORUM</div><div>${text}</div></div>
+        `;
+        speak(text);
+      }
+      chatMessages.appendChild(wrap);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function localReply(q) {
+      const s = q.toLowerCase();
+      if (s.includes("jprd") || s.includes("disputa")) {
+        return "Bajo el Art. 76 de la Ley N.° 32069 y el Art. 346 del Reglamento:\n• Obligatoria en obras ≥ S/ 10,000,000.\n• Facultativa entre S/ 5,000,000 y < S/ 10,000,000.\n• No procede en obras < S/ 5,000,000.\nSi necesitas verificar un monto exacto, usa la pestaña Calculadoras 32069.";
+      }
+      if (s.includes("apela") || s.includes("tcp") || s.includes("impugn")) {
+        return "Recurso de apelación (Arts. 73–75 Ley N.° 32069 y Arts. 303–309 Regl.):\n• Solo tras buena pro, desierto o resultados en catálogos.\n• Plazo: 8 días hábiles (LP/CP) o 5 días hábiles (abreviadas/comparación de precios).\n• Resuelve el TCP si supera 50 UIT (> S/ 275,000 en 2026); si es ≤ 50 UIT, resuelve la Entidad.\n• Garantía: hasta 3% (MYPE: 0.5%).";
+      }
+      if (s.includes("menor") || s.includes("8 uit")) {
+        return "Contratos Menores (Art. 34 de la Ley N.° 32069):\n• Tope 2026: ≤ 8 UIT = S/ 44,000 (UIT S/ 5,500).\n• Se gestionan en el módulo de Contratos Menores de PLADICOP bajo supervisión del OECE.\n• Requieren RNP cuando superan 1 UIT (S/ 5,500).\n• Aplican impedimentos (Art. 30) y sanciones del TCP (Art. 87). No cabe recurso de apelación.";
+      }
+      if (s.includes("monto") || s.includes("procedimiento") || s.includes("tope")) {
+        return "Topes referenciales 2026 (UIT = S/ 5,500):\n• ≤ S/ 44,000: Contrato Menor.\n• Bienes: LPA (> S/ 44,000 a < S/ 485,000) · LP (≥ S/ 485,000).\n• Servicios/Consultoría: CPA (> S/ 44,000 a < S/ 485,000) · CP (≥ S/ 485,000).\n• Obras: LPA (> S/ 44,000 a < S/ 5,000,000) · LP (≥ S/ 5,000,000).\n• Comparación de Precios: > S/ 44,000 hasta S/ 100,000.\nPrueba la pestaña Calculadoras 32069 para evaluarlo al instante.";
+      }
+      return "Estoy en modo local integrado. Puedo darte reglas exactas sobre topes 2026, contratos menores, JPRD, apelaciones, penalidades o redactar tus documentos en la pestaña Redactor de Expediente.\n\nSi quieres que analice un caso libre con IA aquí mismo, conecta tu Gemini API Key en ⚙️ Conectar IA (arriba a la derecha).";
+    }
+
+    async function handleQuestion(q) {
+      addMessage("user", q);
+      const apiKey = safeGetKey("quorum_gemini_key");
+      if (!apiKey) {
+        addMessage("quorum", localReply(q));
+        return;
+      }
+      const sys = "Eres QUORUM, asesor virtual especialista senior en contrataciones públicas del Estado peruano bajo la Ley N.° 32069, D.S. N.° 009-2025-EF y modificatorias. UIT 2026 = S/ 5,500. Sustenta con OECE/TCP y ex-OSCE/TCE sin inventar números de resoluciones. Sé claro, cercano y riguroso.";
+      const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+      let lastErr = "";
+
+      for (const model of models) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: sys }] },
+              contents: [{ role: "user", parts: [{ text: q }] }]
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            lastErr = data?.error?.message || `HTTP ${res.status}`;
+            continue;
+          }
+          const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (reply) {
+            addMessage("quorum", reply);
+            return;
+          }
+        } catch (err) {
+          lastErr = "Bloqueado por la seguridad del visor (CSP) o sin conexión externa.";
+          break;
+        }
+      }
+
+      addMessage(
+        "quorum",
+        `⚠️ No se pudo conectar con Gemini (${lastErr}).\n` +
+        `• Si estás viendo esta app dentro del visor de Antigravity, el navegador bloquea llamadas externas por seguridad: descarga/abre este archivo HTML en tu navegador (Chrome/Edge) para usar tu API Key, o habla con QUORUM directamente en el chat principal.\n\n` +
+        `Mientras tanto, te respondo en modo local:\n\n` + localReply(q)
+      );
+    }
+
+    document.getElementById("chat-form").onsubmit = (e) => {
+      e.preventDefault();
+      const q = chatInput.value.trim();
+      if (!q) return;
+      chatInput.value = "";
+      handleQuestion(q);
+    };
+    document.querySelectorAll(".quick-q").forEach(b => {
+      b.onclick = () => handleQuestion(b.textContent.trim());
+    });
+
+    // Document generator
+    function generateDoc() {
+      const type = document.getElementById("doc-type").value;
+      const ent = document.getElementById("doc-entidad").value.trim() || "[COMPLETAR: ENTIDAD CONTRATANTE]";
+      const proc = document.getElementById("doc-proceso").value.trim() || "[COMPLETAR: N.° PROCESO / CONTRATO]";
+      const prov = document.getElementById("doc-proveedor").value.trim() || "[COMPLETAR: RAZÓN SOCIAL / RUC]";
+      const monto = document.getElementById("doc-monto").value.trim() || "[COMPLETAR: MONTO EN SOLES]";
+      const hechos = document.getElementById("doc-hechos").value.trim() || "[COMPLETAR: DETALLE TÉCNICO Y CRONOLOGÍA DE HECHOS]";
+
+      const templates = {
+        informe: `INFORME TÉCNICO-LEGAL N.° [COMPLETAR]-2026-[SIGLAS]
+A        : [COMPLETAR: Autoridad de Gestión Administrativa / DEC] - ${ent}
+DE       : [COMPLETAR: Área Usuaria / Especialista en Contrataciones]
+ASUNTO   : Análisis y pronunciamiento técnico-legal — ${proc}
+REF.     : a) Ley N.° 32069, Ley General de Contrataciones Públicas, y D.S. N.° 009-2025-EF
+           b) ${proc} — Monto: S/ ${monto}
+FECHA    : [COMPLETAR: Ciudad, día de mes de 2026]
+
+I. ANTECEDENTES
+1.1. En el marco del procedimiento/contrato ${proc}, suscrito/participado con ${prov} por la cuantía de S/ ${monto}, se ha presentado la siguiente situación: ${hechos}
+
+II. BASE LEGAL Y SUSTENTO INTERPRETATIVO (OECE / EX-OSCE)
+2.1. Principios rectores de Legalidad, Eficacia y Eficiencia y Valor por Dinero (Art. 5.1 de la Ley N.° 32069).
+2.2. Disposiciones aplicables de la Ley N.° 32069 y su Reglamento aprobado por D.S. N.° 009-2025-EF (y modificatorias vigentes).
+2.3. Criterios interpretativos de la Dirección Técnico Normativa (OECE-DTN) y del Tribunal de Contrataciones Públicas (TCP) [VERIFICAR CITA EXACTA EN gob.pe/oece ANTES DE EMITIR].
+
+III. ANÁLISIS TÉCNICO-LEGAL
+3.1. Evaluación de hechos: ${hechos}
+3.2. Verificación de plazos, competencias (Art. 25 de la Ley) y cobertura presupuestal, cautelando no incurrir en causal de nulidad ni observación de OCI/CGR.
+
+IV. CONCLUSIONES
+4.1. Por lo expuesto, resulta [COMPLETAR: PROCEDENTE / IMPROCEDENTE] lo solicitado respecto a ${proc}, debiendo ejecutarse las acciones administrativas correspondientes.
+
+V. RECOMENDACIONES
+5.1. Remitir el presente informe a [COMPLETAR: Asesoría Jurídica / Autoridad competente] para la emisión del acto resolutivo o comunicación oficial y su registro en PLADICOP dentro del plazo legal.
+
+Atentamente,
+[COMPLETAR: Firma, nombre, cargo y código de comprador certificado OECE]`,
+
+        acta: `ACTA DE EVALUACIÓN Y OTORGAMIENTO DE BUENA PRO N.° [COMPLETAR]-2026
+ENTIDAD  : ${ent}
+PROCESO  : ${proc} (Cuantía: S/ ${monto})
+FECHA    : [COMPLETAR] · HORA INICIO: [COMPLETAR] · HORA CIERRE: [COMPLETAR]
+
+I. QUORUM Y ASISTENTES
+Se reunieron los integrantes del órgano evaluador / comité: [COMPLETAR: Nombres, cargos y código de comprador certificado]. Verificado el quorum reglamentario, se inicia la sesión.
+
+II. DESARROLLO DE LA SESIÓN (Art. 70 Reglamento D.S. N.° 009-2025-EF)
+1. Admisión de ofertas: ${prov} [COMPLETAR: ADMITIDO / NO ADMITIDO].
+2. Revisión de requisitos de calificación: [COMPLETAR: CUMPLE / NO CUMPLE].
+3. Evaluación técnica y económica: ${hechos}
+   (Sustento conforme a Bases Estándar vigentes y criterios del TCP sobre evaluación integral de ofertas).
+
+III. ACUERDO
+Por unanimidad, los evaluadores acuerdan otorgar la Buena Pro a ${prov} por el monto de S/ ${monto}, disponiendo su publicación en el SEACE de la PLADICOP.
+
+Siendo las [COMPLETAR] horas, se suscribe la presente acta en señal de conformidad.
+[BLOQUES DE FIRMA DE TODOS LOS EVALUADORES]`,
+
+        carta: `CARTA NOTARIAL N.° [COMPLETAR]-2026-[SIGLAS]
+[COMPLETAR: Ciudad y fecha]
+
+Señores:
+${prov}
+Presente.-
+
+ASUNTO   : Apercibimiento de cumplimiento contractual bajo apercibimiento de resolución
+REF.     : ${proc} (Monto: S/ ${monto}) — ${ent}
+
+De nuestra consideración:
+Por medio de la presente, en el marco del contrato ${proc}, regulado por la Ley N.° 32069 y su Reglamento (D.S. N.° 009-2025-EF), dejamos constancia de lo siguiente:
+${hechos}
+
+En tal sentido, requerimos a su representada para que en el plazo perentorio de [COMPLETAR: p. ej., cinco (05) días calendario], contados a partir del día siguiente de notificada la presente, cumpla con subsanar y ejecutar cabalmente sus obligaciones contractuales, bajo expreso apercibimiento de resolver el contrato de pleno derecho, ejecutar las garantías correspondientes y comunicar los hechos al Tribunal de Contrataciones Públicas (Art. 87.1 de la Ley N.° 32069).
+
+Atentamente,
+[COMPLETAR: Firma y cargo de la Autoridad competente / DEC de ${ent}]`,
+
+        resolucion: `RESOLUCIÓN [COMPLETAR: DE GERENCIA / DIRECTORAL / ALCALDÍA] N.° [COMPLETAR]-2026-[SIGLAS]
+[COMPLETAR: Ciudad y fecha]
+
+VISTOS:
+El Informe Técnico-Legal N.° [COMPLETAR]-2026 emitido respecto a ${proc}, con ${prov}, por el monto de S/ ${monto}; y,
+
+CONSIDERANDO:
+Que, la Ley N.° 32069, Ley General de Contrataciones Públicas, y su Reglamento aprobado mediante D.S. N.° 009-2025-EF, establecen las normas y principios rectores —entre ellos Legalidad, Eficacia y Eficiencia y Valor por Dinero— aplicables a las contrataciones de ${ent};
+Que, conforme a los documentos de vistos, se sustenta lo siguiente: ${hechos};
+De conformidad con la Ley N.° 32069, el D.S. N.° 009-2025-EF y las facultades delegadas mediante [COMPLETAR: Resolución de delegación];
+
+SE RESUELVE:
+Artículo 1.- [COMPLETAR: APROBAR / DESIGNAR / DECLARAR] respecto al ${proc}, conforme a los fundamentos expuestos en la parte considerativa.
+Artículo 2.- Encargar a la Dependencia Encargada de las Contrataciones (DEC) el registro y publicación de la presente resolución en la PLADICOP, así como la notificación a ${prov} y áreas competentes.
+
+Regístrese, comuníquese y cúmplase.
+[COMPLETAR: Firma de Titular / Autoridad de Gestión Administrativa]`
+      };
+      document.getElementById("doc-output").textContent = templates[type];
+    }
+
+    document.getElementById("btn-gen-doc").onclick = generateDoc;
+    document.getElementById("doc-type").onchange = generateDoc;
+    document.getElementById("btn-copy-doc").onclick = () => {
+      navigator.clipboard?.writeText(document.getElementById("doc-output").textContent);
+    };
+    document.getElementById("btn-dl-doc").onclick = () => {
+      const text = document.getElementById("doc-output").textContent;
+      const blob = new Blob(["\ufeff" + text], { type: "application/msword;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `documento_quorum_${document.getElementById("doc-type").value}.doc`;
+      a.click();
+    };
+    generateDoc();
+
+    // Calculators
+    function calcPenalidad() {
+      const tipo = document.getElementById("c-tipo").value;
+      const monto = Number(document.getElementById("c-monto").value) || 0;
+      const plazo = Number(document.getElementById("c-plazo").value) || 1;
+      const atraso = Number(document.getElementById("c-atraso").value) || 0;
+
+      let F = 0.40;
+      if (tipo === "obra") F = plazo <= 60 ? 0.40 : (plazo <= 120 ? 0.25 : 0.15);
+      if (tipo === "cons") F = plazo <= 60 ? 0.40 : 0.25;
+
+      const diaria = (0.10 * monto) / (F * plazo);
+      const acumulada = diaria * atraso;
+      const tope = 0.10 * monto;
+      const supera = acumulada >= tope;
+
+      document.getElementById("c-result").innerHTML = `
+        <div>Factor F aplicado: <strong>${F.toFixed(2)}</strong></div>
+        <div>Penalidad diaria: <strong>S/ ${diaria.toFixed(2)}</strong></div>
+        <div>Penalidad acumulada (${atraso} d.): <strong>S/ ${acumulada.toFixed(2)}</strong></div>
+        <div>Tope máximo 10% (Art. 119.2): <strong>S/ ${tope.toFixed(2)}</strong></div>
+        <div class="${supera ? 'text-[var(--error)]' : 'text-[var(--success)]'} font-sans font-semibold pt-1">
+          ${supera ? '⚠️ Alcanzó o superó el tope del 10%: causal de resolución contractual.' : '✓ Dentro del tope del 10%.'}
+        </div>
+      `;
+    }
+    ["c-tipo", "c-monto", "c-plazo", "c-atraso"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcPenalidad);
+    });
+    calcPenalidad();
+
+    function calcProc() {
+      const tipo = document.getElementById("p-tipo").value;
+      const monto = Number(document.getElementById("p-monto").value) || 0;
+      const UIT = 5500;
+      let proc = "";
+      if (monto <= 8 * UIT) {
+        proc = "Contrato Menor (Art. 34) — Sin procedimiento de selección; RNP obligatorio si > S/ 5,500.";
+      } else if (tipo === "bienes") {
+        proc = monto >= 485000 ? "Licitación Pública (LP)" : "Licitación Pública Abreviada (LPA) · (o Comparación de Precios si ≤ S/ 100,000 / SIE si tiene ficha técnica)";
+      } else if (tipo === "servicios") {
+        proc = monto >= 485000 ? "Concurso Público (CP)" : "Concurso Público Abreviado (CPA) · (o Comparación de Precios si ≤ S/ 100,000 / SIE si tiene ficha técnica)";
+      } else {
+        proc = monto >= 5000000 ? "Licitación Pública de Obras (LP)" : "Licitación Pública Abreviada de Obras (LPA)";
+      }
+
+      const apela = monto > 50 * UIT ? `TCP (> 50 UIT = S/ 275,000)` : `Entidad Contratante (≤ 50 UIT)`;
+      const jprd = tipo === "obras"
+        ? (monto >= 10000000 ? "Obligatoria (≥ S/ 10M)" : (monto >= 5000000 ? "Facultativa (S/ 5M a < 10M)" : "No procede (< S/ 5M)"))
+        : "Solo aplica en ejecución de obras";
+
+      document.getElementById("p-result").innerHTML = `
+        <div><strong>Procedimiento 2026:</strong> ${proc}</div>
+        <div><strong>Autoridad de Apelación (Art. 74):</strong> ${apela}</div>
+        <div><strong>Garantía Apelación:</strong> hasta S/ ${(monto * 0.03).toFixed(2)} (3%) · MYPE: S/ ${(monto * 0.005).toFixed(2)} (0.5%)</div>
+        <div><strong>JPRD (Art. 346 Regl.):</strong> ${jprd}</div>
+      `;
+    }
+    ["p-tipo", "p-monto"].forEach(id => {
+      document.getElementById(id).addEventListener("input", calcProc);
+    });
+    calcProc();
+
+    // --- Controlador interactivo del búho QUORUM ---
+    (function initQuorumMascot() {
+      const stage = document.getElementById("quorum-stage");
+      const avatar = document.getElementById("quorum-avatar");
+      if (!stage || !avatar) return;
+
+      const setMascotState = (state, durationMs = 0) => {
+        stage.classList.remove("is-thinking", "is-speaking", "is-hop");
+        if (state) stage.classList.add(state);
+        if (durationMs > 0 && state) {
+          setTimeout(() => stage.classList.remove(state), durationMs);
+        }
+      };
+
+      // Seguimiento 3D suave al cursor
+      stage.addEventListener("mousemove", (e) => {
+        const rect = stage.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        const rotY = (x * 18).toFixed(2);
+        const rotX = (-y * 18).toFixed(2);
+        avatar.style.transform = `perspective(400px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.06)`;
+      });
+
+      stage.addEventListener("mouseleave", () => {
+        avatar.style.transform = "";
+      });
+
+      // Clic en el búho: salto amigable + tip rápido de la Ley N.° 32069
+      const tips = [
+        "Tip QUORUM: Recuerda que la UIT 2026 es de S/ 5,500; el monto de 8 UIT equivale a S/ 44,000 (contrataciones menores bajo Ley N.° 32069).",
+        "Tip QUORUM: En evaluaciones y controversias, sustenta siempre con criterios del OECE/TCP y resoluciones vigentes del Tribunal.",
+        "Tip QUORUM: Antes de emitir un TDR o EETT, verifica que no existan direccionamientos ni requisitos desproporcionados.",
+        "Tip QUORUM: Para apelar ante el TCP o la Entidad, controla con precisión los días hábiles desde la notificación en la PLADICOP."
+      ];
+      let tipIdx = 0;
+
+      stage.addEventListener("click", () => {
+        setMascotState("is-hop", 650);
+        if (typeof addMessage === "function") {
+          addMessage("quorum", tips[tipIdx % tips.length]);
+          tipIdx++;
+        }
+      });
+
+      // Reacción al enviar consulta en el chat o generar documento
+      const chatForm = document.getElementById("chat-form");
+      if (chatForm) {
+        chatForm.addEventListener("submit", () => {
+          setMascotState("is-thinking", 900);
+          setTimeout(() => setMascotState("is-speaking", 2200), 900);
+        });
+      }
+
+      const btnGenDoc = document.getElementById("btn-gen-doc");
+      if (btnGenDoc) {
+        btnGenDoc.addEventListener("click", () => {
+          setMascotState("is-thinking", 700);
+          setTimeout(() => setMascotState("is-speaking", 1800), 700);
+        });
+      }
+    })();
+
+    // --- Módulo de Expedientes / Procesos Individuales ---
+    (function initExpedientes() {
+      const CHECKLIST_BASE = [
+        "1. Requerimiento del Área Usuaria (TDR / EETT / ETO) visado",
+        "2. Revisión técnica-legal del Requerimiento (sin direccionamiento)",
+        "3. Anexo N.° 1 — Consolidación / Verificación (Guía Act. Preparatorias)",
+        "4. Anexo N.° 2 — Interacción / Indagación de Mercado y Valor",
+        "5. Certificación de Crédito Presupuestario (CCP) o Previsión",
+        "6. Decisión de Órgano a cargo (Comprador Público DEC o Informe/Resolución de Comité)",
+        "7. Formato de Estrategia de Contratación (R.D. N.° 0013-2026-EF/54.01)",
+        "8. Resolución / Documento de Aprobación del Expediente de Contratación",
+        "9. Bases Estándar del procedimiento (según tipo y cuantía)",
+        "10. Pliego de Absolución de Consultas y Observaciones (PLADICOP)",
+        "11. Bases Integradas definitivas (o Pronunciamiento OECE-DSAT si hubo elevación)",
+        "12. Evaluación, Buena Pro, Consentimiento y Perfeccionamiento de Contrato"
+      ];
+
+      function inferProc2026(tipo, monto) {
+        const m = Number(monto) || 0;
+        if (m <= 44000) return "Contrato Menor (Art. 34, ≤ 8 UIT)";
+        if (tipo === "Obras") return m >= 5000000 ? "Licitación Pública de Obras (LP)" : "Licitación Pública Abreviada de Obras (LPA)";
+        if (tipo === "Bienes") return m >= 485000 ? "Licitación Pública (LP)" : "Licitación Pública Abreviada (LPA)";
+        return m >= 485000 ? "Concurso Público (CP)" : "Concurso Público Abreviado (CPA)";
+      }
+
+      function loadFolders() {
+        try {
+          const raw = safeGetKey("quorum_expedientes_v1");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length) return parsed;
+          }
+        } catch {}
+        return [{
+          id: "exp-demo-1",
+          name: "LPA-001-2026 - Servicio de Mantenimiento Preventivo",
+          tipo: "Servicios",
+          monto: 185000,
+          organo: "Comprador Público (DEC)",
+          reqFile: "",
+          reqText: "",
+          reqReview: "",
+          checks: [true, false, false, false, false, false, false, false, false, false, false, false],
+          docs: {}
+        }];
+      }
+
+      let folders = loadFolders();
+      let activeId = folders[0]?.id || null;
+      let activeStep = "flujo";
+
+      function loadRefs() {
+        try {
+          const raw = safeGetKey("quorum_refs_v1");
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+        } catch {}
+        return [];
+      }
+      let refs = loadRefs();
+      function saveRefs() {
+        try { safeSetKey("quorum_refs_v1", JSON.stringify(refs)); } catch {}
+      }
+
+      function saveFolders() {
+        try { safeSetKey("quorum_expedientes_v1", JSON.stringify(folders)); } catch {}
+      }
+
+      function getActive() {
+        return folders.find(f => f.id === activeId) || folders[0] || null;
+      }
+
+      function renderFolders() {
+        const list = document.getElementById("exp-folder-list");
+        if (!list) return;
+        list.innerHTML = "";
+        folders.forEach(f => {
+          const done = (f.checks || []).filter(Boolean).length;
+          const isSel = f.id === activeId;
+          const row = document.createElement("div");
+          row.className = "p-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-2 " +
+            (isSel ? "border-[var(--primary)] bg-[var(--content)]" : "border-[var(--border)] hover:bg-[var(--content)]");
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold truncate">📁 ${f.name}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${f.tipo} · S/ ${Number(f.monto || 0).toLocaleString("es-PE")} · ${done}/12</div>
+            </div>
+            <button data-del-id="${f.id}" title="Eliminar carpeta" class="px-1.5 py-0.5 rounded text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+          `;
+          row.onclick = (e) => {
+            if (e.target.dataset.delId) {
+              if (folders.length <= 1) return alert("Mantén al menos una carpeta de expediente activa.");
+              folders = folders.filter(x => x.id !== e.target.dataset.delId);
+              if (activeId === e.target.dataset.delId) activeId = folders[0].id;
+              saveFolders();
+              renderAll();
+              return;
+            }
+            activeId = f.id;
+            renderAll();
+          };
+          list.appendChild(row);
+        });
+      }
+
+      function renderActive() {
+        const f = getActive();
+        if (!f) return;
+        activeId = f.id;
+        document.getElementById("exp-active-title").textContent = "📁 " + f.name;
+        document.getElementById("exp-active-badge").textContent = inferProc2026(f.tipo, f.monto);
+        document.getElementById("exp-active-meta").textContent = `Objeto: ${f.tipo} · Cuantía: S/ ${Number(f.monto || 0).toLocaleString("es-PE")} · Órgano: ${f.organo}`;
+
+        const done = (f.checks || []).filter(Boolean).length;
+        const pct = Math.round((done / CHECKLIST_BASE.length) * 100);
+        document.getElementById("exp-progress-text").textContent = `${done} / ${CHECKLIST_BASE.length} obligatorios`;
+        document.getElementById("exp-progress-bar").style.width = `${pct}%`;
+
+        document.getElementById("exp-req-text").value = f.reqText || "";
+        document.getElementById("exp-req-filename").textContent = f.reqFile ? `Archivo cargado: ${f.reqFile}` : "";
+        const revOut = document.getElementById("exp-req-review-out");
+        if (f.reqReview) {
+          revOut.textContent = f.reqReview;
+          revOut.classList.remove("hidden");
+        } else {
+          revOut.classList.add("hidden");
+        }
+
+        document.querySelectorAll(".exp-organo-radio").forEach(r => {
+          r.checked = (r.value === f.organo);
+        });
+
+        const chkWrap = document.getElementById("exp-checklist-items");
+        chkWrap.innerHTML = "";
+        CHECKLIST_BASE.forEach((label, idx) => {
+          const checked = Boolean(f.checks && f.checks[idx]);
+          const item = document.createElement("label");
+          item.className = "flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] cursor-pointer";
+          item.innerHTML = `
+            <span class="flex items-center gap-2">
+              <input type="checkbox" ${checked ? "checked" : ""} data-chk-idx="${idx}" class="accent-[var(--primary)]" />
+              <span class="${checked ? 'line-through text-[var(--muted-foreground)]' : 'font-medium'}">${label}</span>
+            </span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full ${checked ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border border-[var(--border)] text-[var(--muted-foreground)]'}">
+              ${checked ? "Listo" : "Pendiente"}
+            </span>
+          `;
+          item.querySelector("input").onchange = (ev) => {
+            f.checks[idx] = ev.target.checked;
+            saveFolders();
+            renderAll();
+          };
+          chkWrap.appendChild(item);
+        });
+      }
+
+      function renderFlow() {
+        const f = getActive();
+        const wrap = document.getElementById("exp-flow-container");
+        if (!f || !wrap) return;
+        const doneMap = f.flowDone || {};
+        const phases = [
+          {
+            title: "FASE 1 · Recepción, revisión del requerimiento y preparación",
+            steps: [
+              { id: "f1-1", label: "1. Recepción del requerimiento", go: "req" },
+              { id: "f1-2", label: "2. Revisión del requerimiento y tipo", go: "req", branch: "¿Errores? SÍ → Devolución documentada / Subsanación · NO → Continúa", gen: "devolucion-req", genLabel: "↩️ Devolución" },
+              { id: "f1-3", label: "3. Anexo 1: Formato de interacción", go: "prep", gen: "anexo1", genLabel: "📋 Anexo 1" },
+              { id: "f1-4", label: "4. Ejecutar interacción con el mercado", go: "prep", gen: "anexo2", genLabel: "📋 Anexo 2" },
+              { id: "f1-5", label: "5. Estrategia de contratación", go: "prep", gen: "estrategia", genLabel: "🧭 Estrategia" },
+              { id: "f1-6", label: "6. Determinar evaluador", go: "prep", branch: `Actual: ${f.organo}` }
+            ]
+          },
+          {
+            title: "FASE 2 · Evaluador, expediente, bases y convocatoria",
+            steps: [
+              { id: "f2-1", label: "Evaluador: Oficial de Compra o Comité", go: "prep", branch: "Si es Comité → Informe a Gerencia Municipal solicitando designación", gen: "informe-comite", genLabel: "📄 Inf. Comité" },
+              { id: "f2-2", label: "Anexo 2: Aprobación del expediente", go: "prep", gen: "anexo2", genLabel: "📋 Anexo 2" },
+              { id: "f2-3", label: "Elaborar Bases Estándar", go: "bases", gen: "bases-estandar", genLabel: "📘 Bases Estándar" },
+              { id: "f2-4", label: "Acta de Aprobación de Bases", go: "prep", gen: "acta-aprob-bases", genLabel: "📝 Acta Aprob." },
+              { id: "f2-5", label: "Convocatoria del procedimiento (PLADICOP)", go: "bases" }
+            ]
+          },
+          {
+            title: "FASE 3 · Consultas, evaluación, buena pro y contrato",
+            steps: [
+              { id: "f3-1", label: "Consultas y observaciones", go: "bases", branch: "¿Consultas Técnicas? SÍ → Informe al Área Técnica · NO → Absolución directa", gen: "remision-tecnica", genLabel: "🔧 Inf. Área Téc." },
+              { id: "f3-2", label: "Pliego de absolución de consultas", go: "bases", gen: "pliego-consultas", genLabel: "⚖️ Pliego" },
+              { id: "f3-3", label: "Bases Integradas", go: "bases", gen: "bases-integradas", genLabel: "✅ Integradas" },
+              { id: "f3-4", label: "Presentación de ofertas, revisión y evaluación", go: "bases" },
+              { id: "f3-5", label: "Acta de evaluación, calificación y buena pro", go: "bases", branch: "¿Hay apelación? SÍ → Tramitar y resolver · NO → Buena pro consentida", gen: "acta-buena-pro", genLabel: "🏆 Buena Pro" },
+              { id: "f3-5b", label: "Revisión de documentos para perfeccionamiento del contrato", go: "bases", branch: "Garantías (Art. 61), consorcio legalizado, CCI, pólizas · ¿Observaciones? SÍ → Subsanación · NO → Suscripción", gen: "rev-perfeccionamiento", genLabel: "📑 Rev. Perfecc." },
+              { id: "f3-6", label: "Elaborar y suscribir contrato", go: "bases", gen: "contrato-proforma", genLabel: "✍️ Contrato" }
+            ]
+          }
+        ];
+
+        const totalNodes = phases.reduce((acc, p) => acc + p.steps.length, 0);
+        const doneCount = phases.reduce((acc, p) => acc + p.steps.filter(s => doneMap[s.id]).length, 0);
+        const sumEl = document.getElementById("exp-flow-summary");
+        if (sumEl) sumEl.textContent = `${doneCount} / ${totalNodes} hitos completados`;
+
+        wrap.innerHTML = "";
+        phases.forEach(ph => {
+          const card = document.createElement("div");
+          card.className = "p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2";
+          card.innerHTML = `<div class="font-bold text-[var(--link)]">${ph.title}</div>`;
+          const grid = document.createElement("div");
+          grid.className = "space-y-1.5";
+          ph.steps.forEach(st => {
+            const isDone = Boolean(doneMap[st.id]);
+            const row = document.createElement("div");
+            row.className = "flex flex-wrap items-center justify-between gap-2 p-2 rounded-lg bg-[var(--background)] border border-[var(--border)]";
+            row.innerHTML = `
+              <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-[200px]">
+                <input type="checkbox" ${isDone ? "checked" : ""} class="mt-0.5 accent-[var(--primary)]" />
+                <div>
+                  <div class="${isDone ? 'line-through text-[var(--muted-foreground)]' : 'font-medium'}">${st.label}</div>
+                  ${st.branch ? `<div class="text-[11px] text-[var(--muted-foreground)]">${st.branch}</div>` : ""}
+                </div>
+              </label>
+              <div class="flex gap-1.5 shrink-0">
+                ${st.gen ? `<button data-flow-gen="${st.gen}" class="px-2 py-1 rounded-md text-[11px] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">${st.genLabel}</button>` : ""}
+                <button data-flow-go="${st.go}" class="px-2 py-1 rounded-md text-[11px] bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">Ir →</button>
+              </div>
+            `;
+            row.querySelector("input").onchange = (ev) => {
+              f.flowDone = f.flowDone || {};
+              f.flowDone[st.id] = ev.target.checked;
+              saveFolders();
+              renderFlow();
+            };
+            const goBtn = row.querySelector("[data-flow-go]");
+            if (goBtn) goBtn.onclick = () => switchExpStep(st.go);
+            const genBtn = row.querySelector("[data-flow-gen]");
+            if (genBtn) genBtn.onclick = () => openGeneratedDoc(st.gen);
+            grid.appendChild(row);
+          });
+          card.appendChild(grid);
+          wrap.appendChild(card);
+        });
+      }
+
+      function renderRefs() {
+        const list = document.getElementById("exp-ref-list");
+        if (!list) return;
+        list.innerHTML = "";
+        if (!refs.length) {
+          list.innerHTML = `<div class="p-3 rounded-xl border border-dashed border-[var(--border)] text-[var(--muted-foreground)] text-center">Aún no has subido documentos de referencia. Sube uno arriba para reutilizarlo en tus próximos expedientes.</div>`;
+          return;
+        }
+        refs.forEach(rf => {
+          const item = document.createElement("div");
+          item.className = "p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1";
+          item.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-semibold">📄 ${rf.title} <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(${rf.cat}${rf.filename ? " · " + rf.filename : ""})</span></div>
+              <button data-del-ref="${rf.id}" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+            </div>
+            ${rf.content ? `<div class="text-[11px] text-[var(--muted-foreground)] line-clamp-2 whitespace-pre-wrap">${rf.content.slice(0, 220)}${rf.content.length > 220 ? "..." : ""}</div>` : ""}
+          `;
+          item.querySelector("[data-del-ref]").onclick = () => {
+            refs = refs.filter(x => x.id !== rf.id);
+            saveRefs();
+            renderRefs();
+          };
+          list.appendChild(item);
+        });
+      }
+
+      function switchExpStep(step) {
+        activeStep = step;
+        document.querySelectorAll(".exp-step-btn").forEach(b => {
+          const on = b.dataset.expStep === step;
+          b.className = "exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer " +
+            (on ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--content)] border-[var(--border)]");
+        });
+        document.querySelectorAll(".exp-panel").forEach(p => {
+          p.classList.toggle("hidden", p.id !== `exp-panel-${step}`);
+        });
+        const viewer = document.getElementById("exp-doc-viewer");
+        if (!["flujo", "req", "prep", "bases"].includes(step)) viewer.classList.add("hidden");
+      }
+
+      function renderAll() {
+        renderFolders();
+        renderActive();
+        renderFlow();
+        renderRefs();
+        switchExpStep(activeStep);
+      }
+
+      document.querySelectorAll(".exp-step-btn").forEach(b => {
+        b.onclick = () => switchExpStep(b.dataset.expStep);
+      });
+
+      document.getElementById("exp-new-form").onsubmit = (e) => {
+        e.preventDefault();
+        const name = document.getElementById("exp-new-name").value.trim();
+        if (!name) return;
+        const tipo = document.getElementById("exp-new-tipo").value;
+        const monto = Number(document.getElementById("exp-new-monto").value) || 50000;
+        const id = "exp-" + Date.now();
+        folders.unshift({
+          id, name, tipo, monto,
+          organo: monto >= 485000 ? "Comité / Jurado" : "Oficial de Compra (DEC)",
+          reqFile: "", reqText: "", reqReview: "",
+          checks: new Array(CHECKLIST_BASE.length).fill(false),
+          flowDone: {},
+          docs: {}
+        });
+        activeId = id;
+        document.getElementById("exp-new-name").value = "";
+        document.getElementById("exp-new-monto").value = "";
+        saveFolders();
+        renderAll();
+      };
+
+      document.querySelectorAll(".exp-organo-radio").forEach(r => {
+        r.onchange = () => {
+          const f = getActive();
+          if (!f) return;
+          f.organo = r.value;
+          f.checks[5] = true;
+          saveFolders();
+          renderAll();
+        };
+      });
+
+      document.getElementById("exp-req-file").onchange = (e) => {
+        const file = e.target.files?.[0];
+        const f = getActive();
+        if (!file || !f) return;
+        f.reqFile = file.name;
+        if (/\.(txt|md|csv|json)$/i.test(file.name)) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            f.reqText = String(reader.result || "");
+            f.checks[0] = true;
+            saveFolders();
+            renderAll();
+          };
+          reader.readAsText(file);
+        } else {
+          f.checks[0] = true;
+          saveFolders();
+          renderAll();
+          alert(`Archivo "${file.name}" registrado en el expediente. Si es PDF/Word, pega también el texto del requerimiento en el recuadro para que QUORUM pueda auditar su contenido.`);
+        }
+      };
+
+      document.getElementById("exp-btn-save-req").onclick = () => {
+        const f = getActive();
+        if (!f) return;
+        f.reqText = document.getElementById("exp-req-text").value;
+        if (f.reqText.trim()) f.checks[0] = true;
+        saveFolders();
+        renderAll();
+      };
+
+      document.getElementById("exp-btn-review-req").onclick = () => {
+        const f = getActive();
+        if (!f) return;
+        const txt = document.getElementById("exp-req-text").value.trim();
+        f.reqText = txt;
+        if (!txt) {
+          alert("Pega o sube primero el texto del Requerimiento (TDR/EETT) para que QUORUM lo revise.");
+          return;
+        }
+        const low = txt.toLowerCase();
+        const alerts = [];
+        const ok = [];
+
+        if (low.includes("finalidad") || low.includes("objetivo")) ok.push("✓ Incluye Finalidad Pública / Objetivo.");
+        else alerts.push("⚠️ Falta precisar expresamente la Finalidad Pública (obligatoria en TDR/EETT).");
+
+        if (low.includes("plazo") || low.includes("días") || low.includes("dias")) ok.push("✓ Especifica plazo de ejecución/entrega.");
+        else alerts.push("⚠️ No se detecta plazo exacto (indicar si son días calendario o hábiles).");
+
+        if (low.includes("penalidad") || low.includes("mora")) ok.push("✓ Contempla penalidades.");
+        else alerts.push("⚠️ Agregar cláusula/referencia a penalidad por mora (Art. 119–120 Regl., tope 10%).");
+
+        if (low.includes("conformidad")) ok.push("✓ Define procedimiento/responsable de conformidad.");
+        else alerts.push("⚠️ Precisar área responsable y plazo para emitir la conformidad.");
+
+        if (low.includes("marca") || low.includes("modelo exacto") || low.includes("exclusivo")) {
+          alerts.push("🚨 Posible riesgo de direccionamiento (mención de marca/exclusividad): verificar Art. 5.1.h (Libertad de Concurrencia) o sustentar estandarización.");
+        } else {
+          ok.push("✓ No se advierten menciones expresas a marcas exclusivas.");
+        }
+
+        if (low.includes("30225") || low.includes("osce") || low.includes("seace")) {
+          alerts.push("🚨 Se detectaron referencias a norma/siglas derogadas (Ley 30225 / OSCE): actualizar a Ley N.° 32069, D.S. N.° 009-2025-EF, OECE y PLADICOP.");
+        }
+
+        const proc = inferProc2026(f.tipo, f.monto);
+        const report =
+          `REVISIÓN DE REQUERIMIENTO — QUORUM (Ley N.° 32069)\n` +
+          `Expediente: ${f.name}\n` +
+          `Procedimiento estimado 2026: ${proc}\n` +
+          `Órgano sugerido: ${f.organo}\n\n` +
+          `ASPECTOS VERIFICADOS:\n${ok.join("\n")}\n\n` +
+          `OBSERVACIONES / RIESGOS DETECTADOS:\n${alerts.length ? alerts.join("\n") : "✓ Sin observaciones críticas detectadas en esta revisión preliminar."}\n\n` +
+          `SIGUIENTE PASO RECOMENDADO:\n` +
+          `Pasa a "2. Actos Preparatorios" para definir Comprador Público o Comité, generar Anexos 1 y 2 y la Estrategia de Contratación (R.D. N.° 0013-2026-EF/54.01).`;
+
+        f.reqReview = report;
+        f.checks[0] = true;
+        f.checks[1] = true;
+        saveFolders();
+        renderAll();
+      };
+
+      function buildExpDoc(kind, f) {
+        const proc = inferProc2026(f.tipo, f.monto);
+        const montoTxt = `S/ ${Number(f.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}`;
+        const fecha = "[COMPLETAR: Ciudad, __ de ________ de 2026]";
+        const map = {
+          "informe-comite": {
+            title: "Informe de Solicitud de Comité / Órgano a Cargo",
+            checkIdx: 5,
+            body: `INFORME N.° [COMPLETAR]-2026-[SIGLAS-DEC]
+A        : [COMPLETAR: Autoridad de Gestión Administrativa / Titular]
+DE       : Dependencia Encargada de las Contrataciones (DEC)
+ASUNTO   : Solicitud de designación de ${f.organo} para el proceso "${f.name}"
+REFERENCIA: Ley N.° 32069 (Art. 25) · D.S. N.° 009-2025-EF y modif. D.S. N.° 001-2026-EF
+FECHA    : ${fecha}
+
+I. ANTECEDENTES
+El Área Usuaria remitió el requerimiento correspondiente al objeto "${f.name}" (${f.tipo}), cuya cuantía estimada asciende a ${montoTxt}, correspondiendo un procedimiento de ${proc}.
+
+II. ANÁLISIS TÉCNICO-LEGAL
+Conforme al artículo 25 de la Ley N.° 32069 y la Guía de Actuaciones Preparatorias (R.D. N.° 0013-2026-EF/54.01 / R.D. N.° 0019-2026-EF/54.01), corresponde determinar si la conducción estará a cargo de un Comprador Público certificado o de un Comité/Jurado según la complejidad técnica y objeto.
+Opción seleccionada en expediente: ${f.organo}.
+
+III. CONCLUSIÓN Y RECOMENDACIÓN
+Se recomienda aprobar la conducción mediante ${f.organo} y emitir el acto resolutivo de designación con sus integrantes titulares y suplentes:
+- Presidente: [COMPLETAR: Nombre / Código Comprador Certificado OECE]
+- Primer Miembro: [COMPLETAR: Nombre / Especialidad técnica]
+- Segundo Miembro: [COMPLETAR: Nombre / Área usuaria o técnica]`
+          },
+          "anexo1": {
+            title: "Anexo N.° 1 — Actuaciones Preparatorias (Guía MEF)",
+            checkIdx: 2,
+            body: `ANEXO N.° 1 — VERIFICACIÓN Y CONSOLIDACIÓN DEL REQUERIMIENTO
+(Referencia: Guía de Actuaciones Preparatorias — R.D. N.° 0013-2026-EF/54.01 y R.D. N.° 0019-2026-EF/54.01)
+
+1. Expediente / Proceso : ${f.name}
+2. Objeto contractual   : ${f.tipo}
+3. Cuantía referencial  : ${montoTxt} (${proc})
+4. Área Usuaria / ATE   : [COMPLETAR: Unidad Orgánica]
+5. Verificación DEC:
+   [x] Finalidad pública y objetivo definidos
+   [x] Sin direccionamiento a marcas o barreras injustificadas (Art. 5.1.h Ley 32069)
+   [ ] Disponibilidad presupuestal / CCP verificada
+   [ ] Inclusión en PAC / Cuadro Multianual de Necesidades
+
+Observaciones del Requerimiento:
+${f.reqText ? f.reqText.slice(0, 400) + (f.reqText.length > 400 ? "..." : "") : "[COMPLETAR: Resumen del requerimiento]"}`
+          },
+          "anexo2": {
+            title: "Anexo N.° 2 — Interacción / Indagación de Mercado",
+            checkIdx: 3,
+            body: `ANEXO N.° 2 — RESULTADOS DE INTERACCIÓN / INDAGACIÓN DE MERCADO
+(Referencia: Ley N.° 32069 · D.S. N.° 009-2025-EF · Guía Act. Preparatorias R.D. N.° 0013-2026-EF/54.01)
+
+1. Proceso              : ${f.name} (${f.tipo})
+2. Fuentes consultadas  :
+   - Cotizaciones recibidas: [COMPLETAR: Proveedor 1, Proveedor 2, Proveedor 3]
+   - Precios históricos / PLADICOP: [COMPLETAR: Referencias]
+3. Pluralidad de marcas y postores: [COMPLETAR: Confirmada / Detalle]
+4. Valor de la contratación determinado: ${montoTxt}
+5. Modalidad de pago sugerida: [COMPLETAR: Suma Alzada / Precios Unitarios / Tarifas]
+
+Suscrito por Comprador Público Certificado (DEC): [COMPLETAR: Nombre y Código OECE]`
+          },
+          "estrategia": {
+            title: "Formato de Estrategia de Contratación (R.D. N.° 0013-2026-EF/54.01)",
+            checkIdx: 6,
+            body: `FORMATO DE ESTRATEGIA DE CONTRATACIÓN
+(Aprobado por Resolución Directoral N.° 0013-2026-EF/54.01 — MEF/DGA)
+
+I. DATOS GENERALES DEL PROCESO
+- Denominación          : ${f.name}
+- Tipo de objeto        : ${f.tipo}
+- Cuantía estimada      : ${montoTxt}
+- Procedimiento 2026    : ${proc}
+- Órgano a cargo        : ${f.organo}
+
+II. ENFOQUE DE VALOR POR DINERO (Art. 5.1.c Ley N.° 32069)
+- Criterios de evaluación técnica/económica: [COMPLETAR: Puntaje técnico / Precio / Ciclo de vida]
+- Modalidad de pago     : [COMPLETAR: Suma Alzada / Precios Unitarios / Pago por consumo]
+- Gestión de riesgos    : [COMPLETAR: Garantías, fidelidad, JPRD si obra ≥ S/ 5M, penalidades]
+
+III. CRONOGRAMA ESTIMADO EN PLADICOP
+- Aprobación de expediente y bases: [COMPLETAR]
+- Convocatoria en PLADICOP        : [COMPLETAR]`
+          },
+          "bases-estandar": {
+            title: "Bases Estándar del Procedimiento",
+            checkIdx: 8,
+            body: `BASES ESTÁNDAR — ${proc.toUpperCase()}
+Expediente: ${f.name} | Objeto: ${f.tipo} | Cuantía: ${montoTxt}
+Marco normativo: Ley N.° 32069, D.S. N.° 009-2025-EF (mod. D.S. N.° 001-2026-EF y D.S. N.° 222-2026-EF) y R.D. N.° 001-2026-EF-54/01.
+
+SECCIÓN GENERAL: Disposiciones comunes del procedimiento en PLADICOP.
+SECCIÓN ESPECÍFICA:
+1. Capítulo I — Generalidades (Entidad, objeto, cuantía, plazo, fuente de financiamiento).
+2. Capítulo II — Del Procedimiento de Selección (cronograma, requisitos de admisión, evaluación y calificación).
+3. Capítulo III — Requerimiento (TDR/EETT adjuntos del Área Usuaria).
+4. Capítulo IV — Factores de Evaluación (Valor por Dinero).
+5. Capítulo V — Proforma del Contrato (garantías, penalidades Art. 120, conformidad, solución de controversias).`
+          },
+          "pliego-consultas": {
+            title: "Pliego de Absolución de Consultas y Observaciones",
+            checkIdx: 9,
+            body: `PLIEGO DE ABSOLUCIÓN DE CONSULTAS Y OBSERVACIONES
+Expediente: ${f.name} (${proc})
+Conducción: ${f.organo}
+
+N.° | Participante | Numeral de Bases | Consulta / Observación | Análisis y Respuesta Motivada (Ley 32069 / OECE-DSAT) | Precisión a Bases Integradas
+----|--------------|------------------|------------------------|-------------------------------------------------------|-----------------------------
+01  | [COMPLETAR]  | Cap. III         | [COMPLETAR]            | Se ACOGE / NO SE ACOGE conforme al Art. 5.1 (Valor por Dinero / Libre Concurrencia) y criterios OECE-DSAT. | [COMPLETAR]
+
+Nota: En caso de elevación de bases (LP/CP), remitir al OECE dentro de los 3 días hábiles siguientes a la publicación del pliego (Art. 67 Regl. y Directiva N.° 003-2025-OECE-CD).`
+          },
+          "bases-integradas": {
+            title: "Constancia / Registro de Bases Integradas",
+            checkIdx: 10,
+            body: `CONSTANCIA DE BASES INTEGRADAS DEFINITIVAS
+Expediente: ${f.name}
+Procedimiento: ${proc} | Órgano: ${f.organo}
+
+Se deja constancia de que, habiéndose absuelto las consultas y observaciones mediante el Pliego correspondiente (y/o implementado el Pronunciamiento OECE-DSAT, de corresponder), quedan integradas de manera definitiva las reglas del procedimiento en la plataforma PLADICOP.
+Las presentes Bases Integradas constituyen las reglas definitivas del procedimiento de selección y no pueden ser cuestionadas en ninguna otra vía administrativa, sin perjuicio de las acciones de supervisión del OECE.
+Fecha de integración en PLADICOP: ${fecha}`
+          },
+          "devolucion-req": {
+            title: "Devolución Documentada de Requerimiento (Fase 1)",
+            checkIdx: 1,
+            body: `OFICIO / INFORME DE DEVOLUCIÓN DOCUMENTADA DE REQUERIMIENTO
+A        : [COMPLETAR: Área Usuaria / Área Técnica]
+DE       : Dependencia Encargada de las Contrataciones (DEC)
+ASUNTO   : Devolución de requerimiento para subsanación — "${f.name}"
+FECHA    : ${fecha}
+
+I. ANTECEDENTES
+Con fecha [COMPLETAR], se recepcionó el requerimiento para "${f.name}" (${f.tipo}, cuantía estimada ${montoTxt}).
+
+II. OBSERVACIONES DETECTADAS EN REVISIÓN DEC
+De la revisión técnica-normativa bajo la Ley N.° 32069 y la Guía de Actuaciones Preparatorias (R.D. N.° 0013-2026-EF/54.01 / R.D. N.° 0019-2026-EF/54.01), se advierten las siguientes observaciones:
+1. [COMPLETAR: Precisiones de finalidad pública / plazo / características técnicas]
+2. [COMPLETAR: Eliminación de posibles barreras o direccionamiento — Art. 5.1.h]
+
+III. CONCLUSIÓN
+Se devuelve el requerimiento al Área Usuaria para su subsanación y posterior reingreso a la DEC para nueva revisión antes de continuar con el Anexo 1.`
+          },
+          "acta-aprob-bases": {
+            title: "Acta de Aprobación de Bases (Fase 2)",
+            checkIdx: 8,
+            body: `ACTA DE APROBACIÓN DE BASES
+Proceso: ${f.name} (${proc})
+Órgano a cargo: ${f.organo} | Cuantía: ${montoTxt}
+
+En [COMPLETAR: Ciudad], siendo las [COMPLETAR] horas del día [COMPLETAR], habiéndose aprobado el expediente de contratación mediante Anexo 2 y elaborado las Bases Estándar correspondientes al procedimiento ${proc}, se aprueban las Bases Administrativas para su publicación y convocatoria en la plataforma PLADICOP.
+Suscriben los responsables conforme al Art. 25 de la Ley N.° 32069.`
+          },
+          "remision-tecnica": {
+            title: "Informe de Remisión de Consultas Técnicas al Área Técnica (Fase 3)",
+            checkIdx: 9,
+            body: `INFORME / MEMORANDO DE REMISIÓN DE CONSULTAS TÉCNICAS AL ÁREA TÉCNICA
+A        : [COMPLETAR: Área Usuaria / Área Técnica]
+DE       : ${f.organo}
+ASUNTO   : Traslado de consultas y observaciones técnicas — "${f.name}"
+FECHA    : ${fecha}
+
+Habiéndose recibido consultas y/u observaciones de índole técnico durante la etapa respectiva en PLADICOP sobre el procedimiento ${proc} ("${f.name}"), se remiten los extremos técnicos para que, en el plazo perentorio de [COMPLETAR: __ días hábiles], emitan el pronunciamiento técnico sustentado (Art. 5.1 Ley N.° 32069 y criterios OECE-DSAT) a fin de elaborar el Pliego de Absolución y las Bases Integradas.`
+          },
+          "acta-buena-pro": {
+            title: "Acta de Evaluación, Calificación y Otorgamiento de Buena Pro (Fase 3)",
+            checkIdx: 11,
+            body: `ACTA DE EVALUACIÓN, CALIFICACIÓN Y OTORGAMIENTO DE LA BUENA PRO
+Proceso: ${f.name} (${proc})
+Conducción: ${f.organo} | Cuantía: ${montoTxt}
+
+1. Verificación de ofertas presentadas vía PLADICOP: [COMPLETAR: Postores]
+2. Admisión y requisitos de calificación: [COMPLETAR: Admitidos / Descalificados con sustento]
+3. Evaluación técnica y económica (Valor por Dinero — Art. 5.1.c): [COMPLETAR: Puntajes]
+4. Otorgamiento de la Buena Pro: Se otorga la Buena Pro a [COMPLETAR: Postor ganador, RUC y monto adjudicado].
+Nota: Controlar el plazo de apelación (8 días hábiles LP/CP; 5 días hábiles LPA/CPA) para el consentimiento de la Buena Pro antes de suscribir contrato.`
+          },
+          "contrato-proforma": {
+            title: "Contrato / Minuta para Suscripción (Fase 3)",
+            checkIdx: 11,
+            body: `CONTRATO N.° [COMPLETAR]-2026-[SIGLAS]
+Objeto: ${f.name} (${f.tipo}) | Proceso: ${proc}
+Monto contractual: ${montoTxt}
+
+Conste por el presente documento el Contrato celebrado entre [COMPLETAR: Entidad] y [COMPLETAR: Contratista ganador con Buena Pro consentida], bajo el marco de la Ley N.° 32069 y D.S. N.° 009-2025-EF:
+CLÁUSULA PRIMERA: Antecedentes (Buena Pro consentida en PLADICOP).
+CLÁUSULA SEGUNDA: Objeto y plazo de ejecución ([COMPLETAR]).
+CLÁUSULA TERCERA: Monto contractual (${montoTxt}) y forma de pago.
+CLÁUSULA CUARTA: Garantías (Art. 61 Ley N.° 32069) y Penalidades (Arts. 119–120 Regl., tope 10%).
+CLÁUSULA QUINTA: Conformidad y Solución de Controversias (Art. 76 Ley / JPRD si obra ≥ S/ 5M).`
+          },
+          "rev-perfeccionamiento": {
+            title: "Revisión de Documentos para Perfeccionamiento del Contrato (Fase 3)",
+            checkIdx: 11,
+            body: `ACTA / INFORME DE REVISIÓN DE DOCUMENTOS PARA PERFECCIONAMIENTO DEL CONTRATO
+Proceso: ${f.name} (${proc})
+Postor adjudicado (Buena Pro consentida): [COMPLETAR: Razón Social y RUC]
+Monto adjudicado: ${montoTxt} | Fecha de consentimiento: [COMPLETAR]
+
+I. VERIFICACIÓN DE DOCUMENTOS OBLIGATORIOS (Art. 61 Ley N.° 32069 y Bases Integradas)
+[ ] Garantía de fiel cumplimiento (carta fianza / póliza / fideicomiso o retención MYPE si aplica)
+[ ] Contrato de consorcio con firmas legalizadas ante notario (si corresponde)
+[ ] Código de Cuenta Interbancario (CCI)
+[ ] Vigencia de poder / copia de DNI del representante legal
+[ ] Pólizas, seguros, estructura de costos o documentos específicos exigidos en Bases Integradas
+
+II. RESULTADO DE LA REVISIÓN
+- Estado: [CONFORME — Pasa a elaboración y suscripción de contrato] / [OBSERVADO — Se otorga plazo reglamentario de subsanación].
+- Observaciones (de corresponder): [COMPLETAR: Detalle preciso de omisión o defecto para carta de subsanación].
+
+Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
+          }
+        };
+        const doc = map[kind];
+        if (!doc) return null;
+        if (refs.length) {
+          const refLines = refs.slice(0, 5).map(r => `- [${r.cat}] ${r.title}${r.filename ? ` (${r.filename})` : ""}`).join("\n");
+          doc.body += `\n\n--- REFERENCIAS ALMACENADAS EN TU BIBLIOTECA ---\n${refLines}`;
+        }
+        return doc;
+      }
+
+      function openGeneratedDoc(kind) {
+        const f = getActive();
+        if (!f) return;
+        const doc = buildExpDoc(kind, f);
+        if (!doc) return;
+        f.docs[kind] = doc.body;
+        if (typeof doc.checkIdx === "number") f.checks[doc.checkIdx] = true;
+        saveFolders();
+        renderAll();
+
+        document.getElementById("exp-doc-title").textContent = doc.title;
+        document.getElementById("exp-doc-pre").textContent = doc.body;
+        document.getElementById("exp-doc-viewer").classList.remove("hidden");
+      }
+
+      document.querySelectorAll(".exp-gen-btn").forEach(btn => {
+        btn.onclick = () => openGeneratedDoc(btn.dataset.expGen);
+      });
+
+      let pendingRefFile = "";
+      document.getElementById("exp-ref-file").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        pendingRefFile = file.name;
+        document.getElementById("exp-ref-file-label").textContent = `Archivo: ${file.name}`;
+        if (!document.getElementById("exp-ref-title").value.trim()) {
+          document.getElementById("exp-ref-title").value = file.name.replace(/\.[^.]+$/, "");
+        }
+        if (/\.(txt|md|csv|json)$/i.test(file.name)) {
+          const rd = new FileReader();
+          rd.onload = () => {
+            document.getElementById("exp-ref-content").value = String(rd.result || "");
+          };
+          rd.readAsText(file);
+        }
+      };
+
+      document.getElementById("exp-ref-form").onsubmit = (e) => {
+        e.preventDefault();
+        const title = document.getElementById("exp-ref-title").value.trim();
+        if (!title) return;
+        const cat = document.getElementById("exp-ref-cat").value;
+        const content = document.getElementById("exp-ref-content").value.trim();
+        refs.unshift({ id: "ref-" + Date.now(), title, cat, filename: pendingRefFile, content });
+        pendingRefFile = "";
+        document.getElementById("exp-ref-title").value = "";
+        document.getElementById("exp-ref-content").value = "";
+        document.getElementById("exp-ref-file-label").textContent = "";
+        saveRefs();
+        renderRefs();
+      };
+
+      document.getElementById("exp-doc-save-ref").onclick = () => {
+        const title = document.getElementById("exp-doc-title").textContent;
+        const content = document.getElementById("exp-doc-pre").textContent;
+        refs.unshift({ id: "ref-" + Date.now(), title, cat: "Modelo generado", filename: "", content });
+        saveRefs();
+        renderRefs();
+        const b = document.getElementById("exp-doc-save-ref");
+        b.textContent = "✓ Guardado en Referencias";
+        setTimeout(() => b.textContent = "📚 Guardar en Referencias", 1600);
+      };
+
+      document.getElementById("exp-doc-copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById("exp-doc-pre").textContent);
+          document.getElementById("exp-doc-copy").textContent = "✓ Copiado";
+          setTimeout(() => document.getElementById("exp-doc-copy").textContent = "📋 Copiar", 1500);
+        } catch {}
+      };
+
+      document.getElementById("exp-doc-dl").onclick = () => {
+        const title = document.getElementById("exp-doc-title").textContent.replace(/[^a-z0-9]/gi, "_");
+        const content = document.getElementById("exp-doc-pre").textContent;
+        const blob = new Blob(["\ufeff" + content], { type: "application/msword;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `QUORUM_${title}.doc`;
+        a.click();
+      };
+
+      document.getElementById("exp-export-btn").onclick = () => {
+        const f = getActive();
+        if (!f) return;
+        const blob = new Blob([JSON.stringify(f, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${f.name.replace(/[^a-z0-9_-]/gi, "_")}.json`;
+        a.click();
+      };
+
+      document.getElementById("exp-import-input").onchange = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const obj = JSON.parse(String(r.result || "{}"));
+            if (!obj.name) throw new Error("Formato inválido");
+            obj.id = "exp-" + Date.now();
+            folders.unshift(obj);
+            activeId = obj.id;
+            saveFolders();
+            renderAll();
+          } catch {
+            alert("No se pudo importar el archivo JSON de expediente.");
+          }
+        };
+        r.readAsText(file);
+      };
+
+      renderAll();
+    })();
+
+    // --- Módulo de Novedades y Normas (El Peruano / MEF / OECE) ---
+    (function initNormas() {
+      const BASE_NORMAS = [
+        {
+          id: "n-1",
+          title: "Directiva N.° 003-2026-OECE-CD (Res. N.° D000329-2026-OECE-PRE)",
+          date: "29/12/2026",
+          cat: "El Peruano / OECE",
+          summary: "Aprueba la nueva Directiva de Supervisión de Instituciones Arbitrales y Centros de Administración de Juntas de Prevención y Resolución de Disputas (JPRD), derogando la Directiva N.° 011-2025-OECE-CD.",
+          url: "https://busquedas.elperuano.pe/dispositivo/NL/2587323-1"
+        },
+        {
+          id: "n-2",
+          title: "Directiva N.° 002-2026-OECE-CD y Lineamiento N.° 001-2026-OECE-CD",
+          date: "29/12/2026",
+          cat: "El Peruano / OECE",
+          summary: "Formalizan aprobación de nuevas disposiciones normativas y lineamientos del Consejo Directivo del OECE publicados en el Diario Oficial El Peruano.",
+          url: "https://busquedas.elperuano.pe/dispositivo/NL/2587316-1"
+        },
+        {
+          id: "n-3",
+          title: "Directiva N.° 010-2025-OECE-CD (Versión 2)",
+          date: "03/12/2026",
+          cat: "Bases Estándar",
+          summary: "Bases estándar para los procedimientos especiales de selección en el marco de la Ley N.° 31589 para la reactivación de obras públicas paralizadas.",
+          url: "https://busquedas.elperuano.pe/dispositivo/EX/2581210-1"
+        },
+        {
+          id: "n-4",
+          title: "D.S. N.° 222-2026-EF — Modificación al Reglamento Ley N.° 32069",
+          date: "21/10/2026",
+          cat: "Reglamento / Ley",
+          summary: "Modifica el Reglamento (D.S. N.° 009-2025-EF) para garantizar la continuidad de la certificación de compradores públicos hasta la implementación progresiva del nuevo modelo del OECE (límite 30/04/2028).",
+          url: "https://busquedas.elperuano.pe/dispositivo/EX/2567159-1"
+        },
+        {
+          id: "n-5",
+          title: "R.M. N.° 443-2026-EF/54 — Proyecto de 28 Bases Estándar",
+          date: "01/10/2026",
+          cat: "Bases Estándar",
+          summary: "Dispone la publicación del proyecto de nueva Directiva de Bases Estándar bajo la Ley N.° 32069: incorpora 9 bases estándar con etapa de precalificación y optimiza las 19 bases estándar vigentes.",
+          url: "https://www.gob.pe/institucion/mef/normas-legales/8666162-443-2026-ef-54"
+        },
+        {
+          id: "n-6",
+          title: "R.D. N.° 0019-2026-EF/54.01 — Guía de Actuaciones Preparatorias (v. actual)",
+          date: "20/05/2026",
+          cat: "Actos Preparatorios",
+          summary: "Aprueba la versión actualizada de la Guía de Actuaciones Preparatorias y sus Anexos (deja sin efecto el art. 1 de la R.D. N.° 0013-2026-EF/54.01 y mantiene vigente el Formato de Estrategia de Contratación).",
+          url: "https://busquedas.elperuano.pe/api/visor_html/2517828-1"
+        },
+        {
+          id: "n-7",
+          title: "R.D. N.° 0013-2026-EF/54.01 — Anexos 1-2 y Estrategia de Contratación",
+          date: "23/04/2026",
+          cat: "Actos Preparatorios",
+          summary: "Aprueba la Guía de Actuaciones Preparatorias, el Formato de Estrategia de Contratación y el Formato de Estrategia para Catálogo Electrónico de Acuerdo Marco.",
+          url: "https://www.gob.pe/institucion/mef/normas-legales/8051549-0013-2026-ef-54-01"
+        },
+        {
+          id: "n-8",
+          title: "D.S. N.° 001-2026-EF — Modificación integral al Reglamento",
+          date: "08/01/2026",
+          cat: "Reglamento / Ley",
+          summary: "Ajusta anuncio de contratación futura, evaluación/negociación de ofertas, elevación de bases, registro de compradores públicos y ratio de cumplimiento de proveedores.",
+          url: "https://www.gob.pe/institucion/mef/colecciones/66745-normas-expedidas-en-el-marco-de-la-ley-n-32069"
+        }
+      ];
+
+      function loadCustomNormas() {
+        try {
+          const raw = safeGetKey("quorum_normas_custom_v1");
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+        } catch {}
+        return [];
+      }
+
+      let customNormas = loadCustomNormas();
+      function saveCustomNormas() {
+        try { safeSetKey("quorum_normas_custom_v1", JSON.stringify(customNormas)); } catch {}
+      }
+
+      function renderNormas() {
+        const list = document.getElementById("normas-list");
+        if (!list) return;
+        const q = (document.getElementById("normas-search")?.value || "").toLowerCase();
+        const cat = document.getElementById("normas-cat")?.value || "Todas";
+        const all = [...customNormas, ...BASE_NORMAS].filter(n => {
+          const matchCat = (cat === "Todas" || n.cat === cat);
+          const matchQ = !q || n.title.toLowerCase().includes(q) || n.summary.toLowerCase().includes(q) || n.date.includes(q);
+          return matchCat && matchQ;
+        });
+
+        list.innerHTML = "";
+        if (!all.length) {
+          list.innerHTML = `<div class="p-4 rounded-xl border border-dashed border-[var(--border)] text-center text-[var(--muted-foreground)]">No se encontraron normas con ese filtro.</div>`;
+          return;
+        }
+        all.forEach(n => {
+          const card = document.createElement("div");
+          card.className = "p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1.5";
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-bold text-[var(--foreground)]">${n.title}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">${n.date} · ${n.cat}</span>
+            </div>
+            <p class="text-[var(--muted-foreground)] leading-relaxed">${n.summary}</p>
+            <div class="flex items-center justify-between gap-2 pt-0.5">
+              ${n.url ? `<a href="${n.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-[var(--link)] hover:underline">🔗 Ver publicación oficial ↗</a>` : `<span></span>`}
+              ${n.custom ? `<button data-del-norma="${n.id}" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">Eliminar</button>` : ""}
+            </div>
+          `;
+          const del = card.querySelector("[data-del-norma]");
+          if (del) {
+            del.onclick = () => {
+              customNormas = customNormas.filter(x => x.id !== n.id);
+              saveCustomNormas();
+              renderNormas();
+            };
+          }
+          list.appendChild(card);
+        });
+      }
+
+      document.getElementById("normas-search")?.addEventListener("input", renderNormas);
+      document.getElementById("normas-cat")?.addEventListener("change", renderNormas);
+      document.getElementById("normas-toggle-add")?.addEventListener("click", () => {
+        document.getElementById("normas-add-form")?.classList.toggle("hidden");
+      });
+
+      document.getElementById("normas-add-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = document.getElementById("normas-new-title").value.trim();
+        const date = document.getElementById("normas-new-date").value.trim();
+        const cat = document.getElementById("normas-new-cat").value;
+        const url = document.getElementById("normas-new-url").value.trim();
+        const summary = document.getElementById("normas-new-summary").value.trim();
+        if (!title || !summary) return;
+        customNormas.unshift({ id: "nc-" + Date.now(), title, date, cat, url, summary, custom: true });
+        saveCustomNormas();
+        e.target.reset();
+        e.target.classList.add("hidden");
+        renderNormas();
+      });
+
+      document.getElementById("normas-copy-prompt")?.addEventListener("click", async () => {
+        const prompt = "QUORUM, busca en el Diario Oficial El Peruano, MEF y OECE las últimas modificaciones o directivas sobre la Ley N.° 32069 y actualiza mi app quorum_app.html.";
+        try {
+          await navigator.clipboard.writeText(prompt);
+          const b = document.getElementById("normas-copy-prompt");
+          b.textContent = "✓ Prompt copiado — pégalo en el chat";
+          setTimeout(() => b.textContent = "📋 Copiar prompt para actualizar con QUORUM", 2000);
+        } catch {}
+      });
+
+      renderNormas();
+    })();
+
+    // --- Bloqueo, Nube Supabase (Multiusuario) y Registro PWA ---
+    (function initLockAndPWA() {
+      const lockScreen = document.getElementById("quorum-lock-screen");
+      const lockForm = document.getElementById("quorum-lock-form");
+      const lockSub = document.getElementById("quorum-lock-sub");
+      const sbFields = document.getElementById("quorum-sb-fields");
+      const lockEmail = document.getElementById("quorum-lock-email");
+      const lockInput = document.getElementById("quorum-lock-input");
+      const lockErr = document.getElementById("quorum-lock-err");
+      const lockHint = document.getElementById("quorum-lock-hint");
+      const btnSignup = document.getElementById("quorum-sb-signup");
+      const btnLock = document.getElementById("btn-lock-app");
+      const pinInput = document.getElementById("app-pin-input");
+      const sbUrlInput = document.getElementById("sb-url-input");
+      const sbKeyInput = document.getElementById("sb-key-input");
+      const sbStatusText = document.getElementById("sb-status-text");
+      const btnSbSync = document.getElementById("btn-sb-sync");
+      const btnSave = document.getElementById("btn-api-save");
+      const btnClear = document.getElementById("btn-api-clear");
+
+      const getPin = () => safeGetKey("quorum_access_pin") || "32069";
+      const getSbCfg = () => ({
+        url: (safeGetKey("quorum_sb_url") || "").replace(/\/+$/, ""),
+        key: safeGetKey("quorum_sb_key") || ""
+      });
+      const getSbToken = () => safeGetKey("quorum_sb_token");
+      const isUnlocked = () => {
+        try { return window.sessionStorage.getItem("quorum_unlocked") === "1"; } catch { return false; }
+      };
+      const setUnlocked = (val) => {
+        try {
+          if (val) window.sessionStorage.setItem("quorum_unlocked", "1");
+          else window.sessionStorage.removeItem("quorum_unlocked");
+        } catch {}
+      };
+
+      function refreshLockMode() {
+        const { url, key } = getSbCfg();
+        const hasSb = Boolean(url && key);
+        if (sbFields) sbFields.classList.toggle("hidden", !hasSb);
+        if (btnSignup) btnSignup.classList.toggle("hidden", !hasSb);
+        if (lockEmail) lockEmail.required = hasSb;
+        if (lockInput) {
+          lockInput.placeholder = hasSb ? "Contraseña de tu cuenta" : "Clave de acceso (inicial: 32069)";
+          lockInput.classList.toggle("text-center", !hasSb);
+          lockInput.classList.toggle("tracking-widest", !hasSb);
+        }
+        if (lockSub) {
+          lockSub.textContent = hasSb
+            ? "Inicia sesión con tu cuenta del equipo (Supabase) para sincronizar expedientes en la nube."
+            : "Ingresa tu clave de acceso para abrir tus expedientes y asesoría (Ley N.° 32069).";
+        }
+        if (lockHint) {
+          lockHint.innerHTML = hasSb
+            ? "Conectado a Supabase · Tus expedientes y referencias se sincronizan en la nube."
+            : "Clave por defecto: <code>32069</code> · Puedes cambiarla o conectar Supabase en ⚙️ Configuración.";
+        }
+        if (sbStatusText) {
+          sbStatusText.textContent = hasSb
+            ? (getSbToken() ? "🟢 Sesión activa en Supabase." : "🟡 Supabase configurado (inicia sesión para sincronizar).")
+            : "⚪ Sin configurar (modo local).";
+        }
+      }
+
+      async function sbSyncAll(direction = "both") {
+        const { url, key } = getSbCfg();
+        const token = getSbToken();
+        if (!url || !key || !token) return;
+        const headers = {
+          "apikey": key,
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates"
+        };
+        try {
+          if (direction === "push" || direction === "both") {
+            const exps = JSON.parse(safeGetKey("quorum_expedientes_v1") || "[]");
+            if (exps.length) {
+              await fetch(`${url}/rest/v1/quorum_expedientes`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(exps.map(f => ({
+                  id: f.id, name: f.name, tipo: f.tipo, monto: Number(f.monto) || 0, organo: f.organo, data: f
+                })))
+              });
+            }
+            const rfs = JSON.parse(safeGetKey("quorum_refs_v1") || "[]");
+            if (rfs.length) {
+              await fetch(`${url}/rest/v1/quorum_referencias`, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(rfs.map(r => ({
+                  id: r.id, title: r.title, cat: r.cat, filename: r.filename || "", content: r.content || ""
+                })))
+              });
+            }
+          }
+          if (direction === "pull" || direction === "both") {
+            const resExp = await fetch(`${url}/rest/v1/quorum_expedientes?select=data&order=updated_at.desc`, { headers });
+            if (resExp.ok) {
+              const rows = await resExp.json();
+              if (Array.isArray(rows) && rows.length) {
+                safeSetKey("quorum_expedientes_v1", JSON.stringify(rows.map(r => r.data)));
+              }
+            }
+            const resRef = await fetch(`${url}/rest/v1/quorum_referencias?select=id,title,cat,filename,content&order=created_at.desc`, { headers });
+            if (resRef.ok) {
+              const rows = await resRef.json();
+              if (Array.isArray(rows) && rows.length) {
+                safeSetKey("quorum_refs_v1", JSON.stringify(rows));
+              }
+            }
+          }
+          if (sbStatusText) sbStatusText.textContent = "🟢 Sincronizado con Supabase.";
+        } catch {
+          if (sbStatusText) sbStatusText.textContent = "⚠️ No se pudo conectar con Supabase en este visor (prueba en navegador externo).";
+        }
+      }
+
+      refreshLockMode();
+
+      if (lockScreen) {
+        if (isUnlocked()) lockScreen.classList.add("hidden");
+
+        lockForm?.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const { url, key } = getSbCfg();
+          const pwd = (lockInput?.value || "").trim();
+          if (url && key) {
+            const email = (lockEmail?.value || "").trim();
+            try {
+              const r = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+                method: "POST",
+                headers: { "apikey": key, "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password: pwd })
+              });
+              const data = await r.json();
+              if (!r.ok || !data.access_token) {
+                if (lockErr) {
+                  lockErr.textContent = data?.error_description || data?.msg || "Correo o contraseña incorrectos.";
+                  lockErr.classList.remove("hidden");
+                }
+                return;
+              }
+              safeSetKey("quorum_sb_token", data.access_token);
+              setUnlocked(true);
+              lockErr?.classList.add("hidden");
+              lockScreen.classList.add("hidden");
+              await sbSyncAll("pull");
+              location.reload();
+            } catch {
+              if (lockErr) {
+                lockErr.textContent = "Error de red al conectar con Supabase.";
+                lockErr.classList.remove("hidden");
+              }
+            }
+            return;
+          }
+
+          if (pwd === getPin()) {
+            setUnlocked(true);
+            lockErr?.classList.add("hidden");
+            lockScreen.classList.add("hidden");
+            if (lockInput) lockInput.value = "";
+          } else {
+            if (lockErr) {
+              lockErr.textContent = "Clave incorrecta. Intenta nuevamente.";
+              lockErr.classList.remove("hidden");
+            }
+          }
+        });
+
+        btnSignup?.addEventListener("click", async () => {
+          const { url, key } = getSbCfg();
+          const email = (lockEmail?.value || "").trim();
+          const pwd = (lockInput?.value || "").trim();
+          if (!url || !key || !email || pwd.length < 6) {
+            if (lockErr) {
+              lockErr.textContent = "Ingresa correo y contraseña (mínimo 6 caracteres) para crear tu cuenta.";
+              lockErr.classList.remove("hidden");
+            }
+            return;
+          }
+          try {
+            const r = await fetch(`${url}/auth/v1/signup`, {
+              method: "POST",
+              headers: { "apikey": key, "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password: pwd })
+            });
+            const data = await r.json();
+            if (!r.ok) {
+              if (lockErr) {
+                lockErr.textContent = data?.msg || data?.error_description || "No se pudo crear la cuenta.";
+                lockErr.classList.remove("hidden");
+              }
+              return;
+            }
+            alert("Cuenta creada. Si Supabase pide confirmación por correo, revísalo; si no, ya puedes ingresar.");
+            lockErr?.classList.add("hidden");
+          } catch {
+            if (lockErr) {
+              lockErr.textContent = "Error de red al crear cuenta en Supabase.";
+              lockErr.classList.remove("hidden");
+            }
+          }
+        });
+      }
+
+      document.getElementById("btn-api-modal")?.addEventListener("click", () => {
+        const cfg = getSbCfg();
+        if (sbUrlInput) sbUrlInput.value = cfg.url;
+        if (sbKeyInput) sbKeyInput.value = cfg.key;
+        refreshLockMode();
+      });
+
+      btnLock?.addEventListener("click", () => {
+        setUnlocked(false);
+        safeRemoveKey("quorum_sb_token");
+        lockErr?.classList.add("hidden");
+        refreshLockMode();
+        lockScreen?.classList.remove("hidden");
+      });
+
+      btnSave?.addEventListener("click", () => {
+        const newPin = (pinInput?.value || "").trim();
+        if (newPin) { safeSetKey("quorum_access_pin", newPin); pinInput.value = ""; }
+        const u = (sbUrlInput?.value || "").trim();
+        const k = (sbKeyInput?.value || "").trim();
+        if (u && k) {
+          safeSetKey("quorum_sb_url", u);
+          safeSetKey("quorum_sb_key", k);
+        }
+        refreshLockMode();
+      });
+
+      btnClear?.addEventListener("click", () => {
+        safeRemoveKey("quorum_sb_url");
+        safeRemoveKey("quorum_sb_key");
+        safeRemoveKey("quorum_sb_token");
+        refreshLockMode();
+      });
+
+      btnSbSync?.addEventListener("click", async () => {
+        await sbSyncAll("both");
+        location.reload();
+      });
+
+      // Registrar Service Worker para instalación PWA (iOS/Android/PC sobre HTTPS)
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>
