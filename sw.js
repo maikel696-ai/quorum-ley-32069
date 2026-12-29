@@ -1,4 +1,4 @@
-const CACHE = "quorum-pwa-v3";
+const CACHE = "quorum-pwa-v4";
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(["./", "./index.html", "./manifest.json", "./icon.jpg"])));
   self.skipWaiting();
