@@ -547,34 +547,69 @@
 
         <!-- Paso 5: Biblioteca de Documentos de Referencia (para reutilizar en futuros documentos) -->
         <div id="exp-panel-refs" class="exp-panel hidden space-y-3 text-xs">
-          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2">
-            <div class="font-semibold">Repositorio de Documentación de Referencia</div>
-            <div class="text-[var(--muted-foreground)]">
-              Sube o pega modelos propios (informes, devoluciones, anexos, actas, contratos) para almacenarlos como referencia y citarlos automáticamente en nueva documentación.
-            </div>
-            <form id="exp-ref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <input id="exp-ref-title" type="text" placeholder="Nombre del documento (ej. Modelo Informe Comité)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
-              <select id="exp-ref-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-                <option value="Requerimiento">Requerimiento / Devolución</option>
-                <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
-                <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
-                <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
-                <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
-                <option value="Otro">Otro documento</option>
-              </select>
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
-                  📎 Cargar archivo (.txt/.md/.pdf/.docx)<input id="exp-ref-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" class="hidden" />
-                </label>
-                <span id="exp-ref-file-label" class="text-[11px] text-[var(--muted-foreground)]"></span>
+          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-semibold">Repositorio de Documentación de Referencia <span id="exp-ref-count" class="text-[11px] font-normal text-[var(--link)]">(0 guardados)</span></div>
+                <div class="text-[var(--muted-foreground)]">
+                  Sube varios archivos en bloque o pega modelos propios. Se guardan de forma permanente en este navegador (IndexedDB) y puedes exportarlos como respaldo.
+                </div>
               </div>
-              <textarea id="exp-ref-content" rows="3" placeholder="Contenido o extracto clave de referencia (si subiste PDF/Word, pega aquí el texto que quieras usar como modelo)..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
-              <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
-                💾 Guardar en biblioteca de referencias
-              </button>
-            </form>
+              <div class="flex gap-1.5 shrink-0">
+                <button id="exp-ref-export" type="button" title="Exportar toda la biblioteca (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">⬇ Exportar</button>
+                <label title="Importar biblioteca (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
+                  ⬆ Importar<input id="exp-ref-import" type="file" accept=".json" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <!-- Subida en bloque (varios archivos a la vez) -->
+            <div id="exp-ref-dropzone" class="p-3 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] text-center space-y-1.5 transition">
+              <div class="font-medium">📦 Subida en bloque (1 o varios archivos a la vez)</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">Arrastra tus PDF, Word, Excel o TXT aquí, o selecciónalos todos juntos. Se guardan automáticamente al instante.</div>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+                <select id="exp-ref-bulk-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs">
+                  <option value="Requerimiento">Requerimiento / Devolución</option>
+                  <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
+                  <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
+                  <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
+                  <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
+                  <option value="Otro">Otro documento</option>
+                </select>
+                <label class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                  📁 Seleccionar varios archivos<input id="exp-ref-bulk" type="file" multiple accept=".txt,.md,.csv,.json,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx" class="hidden" />
+                </label>
+              </div>
+              <div id="exp-ref-bulk-status" class="text-[11px] text-[var(--link)] font-medium"></div>
+            </div>
+
+            <!-- Formulario manual / individual -->
+            <details class="text-xs">
+              <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">+ O agregar manualmente un texto / extracto individual</summary>
+              <form id="exp-ref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                <input id="exp-ref-title" type="text" placeholder="Nombre del documento (ej. Modelo Informe Comité)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+                <select id="exp-ref-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                  <option value="Requerimiento">Requerimiento / Devolución</option>
+                  <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
+                  <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
+                  <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
+                  <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
+                  <option value="Otro">Otro documento</option>
+                </select>
+                <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
+                  <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
+                    📎 Cargar archivo (.txt/.md/.pdf/.docx)<input id="exp-ref-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf" class="hidden" />
+                  </label>
+                  <span id="exp-ref-file-label" class="text-[11px] text-[var(--muted-foreground)]"></span>
+                </div>
+                <textarea id="exp-ref-content" rows="3" placeholder="Contenido o extracto clave de referencia (si subiste PDF/Word, pega aquí el texto que quieras usar como modelo)..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
+                <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                  💾 Guardar en biblioteca de referencias
+                </button>
+              </form>
+            </details>
           </div>
-          <div id="exp-ref-list" class="space-y-2 max-h-[260px] overflow-y-auto pr-1"></div>
+          <div id="exp-ref-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
         </div>
       </div>
     </section>
@@ -1779,8 +1814,83 @@ Regístrese, comuníquese y cúmplase.
         return [];
       }
       let refs = loadRefs();
+
+      function openRefDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error("no-idb"));
+          const req = indexedDB.open("quorum_refs_db", 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains("refs")) {
+              db.createObjectStore("refs", { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function idbPutRef(item) {
+        try {
+          const db = await openRefDB();
+          const tx = db.transaction("refs", "readwrite");
+          tx.objectStore("refs").put(item);
+          await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+        } catch {}
+      }
+
+      async function idbDeleteRef(id) {
+        try {
+          const db = await openRefDB();
+          const tx = db.transaction("refs", "readwrite");
+          tx.objectStore("refs").delete(id);
+          await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = rej; });
+        } catch {}
+      }
+
+      async function idbGetRef(id) {
+        try {
+          const db = await openRefDB();
+          const tx = db.transaction("refs", "readonly");
+          const req = tx.objectStore("refs").get(id);
+          return await new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = rej; });
+        } catch { return null; }
+      }
+
       function saveRefs() {
-        try { safeSetKey("quorum_refs_v1", JSON.stringify(refs)); } catch {}
+        // Espejo ligero en localStorage (sin blobs binarios) para Supabase y citas rápidas
+        try {
+          const light = refs.map(r => ({
+            id: r.id,
+            title: r.title,
+            cat: r.cat,
+            filename: r.filename || "",
+            size: r.size || 0,
+            hasFile: Boolean(r.hasFile || r.blob),
+            createdAt: r.createdAt || 0,
+            content: (r.content || "").slice(0, 2500)
+          }));
+          safeSetKey("quorum_refs_v1", JSON.stringify(light));
+        } catch {}
+      }
+
+      async function syncRefsFromIDB() {
+        try {
+          const db = await openRefDB();
+          const tx = db.transaction("refs", "readonly");
+          const req = tx.objectStore("refs").getAll();
+          const rows = await new Promise((res, rej) => { req.onsuccess = () => res(req.result || []); req.onerror = rej; });
+          if (rows.length) {
+            const byId = new Map();
+            rows.forEach(r => byId.set(r.id, r));
+            refs.forEach(r => { if (!byId.has(r.id)) byId.set(r.id, r); });
+            refs = Array.from(byId.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            saveRefs();
+            renderRefs();
+          } else if (refs.length) {
+            for (const r of refs) await idbPutRef(r);
+          }
+        } catch {}
       }
 
       function saveFolders() {
@@ -1966,24 +2076,48 @@ Regístrese, comuníquese y cúmplase.
 
       function renderRefs() {
         const list = document.getElementById("exp-ref-list");
+        const countEl = document.getElementById("exp-ref-count");
+        if (countEl) countEl.textContent = `(${refs.length} guardado${refs.length === 1 ? "" : "s"})`;
         if (!list) return;
         list.innerHTML = "";
         if (!refs.length) {
-          list.innerHTML = `<div class="p-3 rounded-xl border border-dashed border-[var(--border)] text-[var(--muted-foreground)] text-center">Aún no has subido documentos de referencia. Sube uno arriba para reutilizarlo en tus próximos expedientes.</div>`;
+          list.innerHTML = `<div class="p-3 rounded-xl border border-dashed border-[var(--border)] text-[var(--muted-foreground)] text-center">Aún no has subido documentos de referencia. Arrastra o selecciona varios archivos arriba para guardarlos en bloque.</div>`;
           return;
         }
         refs.forEach(rf => {
           const item = document.createElement("div");
           item.className = "p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1";
+          const sizeTxt = rf.size ? ` · ${(rf.size / 1024).toFixed(1)} KB` : "";
+          const canDl = Boolean(rf.hasFile || rf.blob || rf.content);
           item.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-              <div class="font-semibold">📄 ${rf.title} <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(${rf.cat}${rf.filename ? " · " + rf.filename : ""})</span></div>
-              <button data-del-ref="${rf.id}" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+              <div class="font-semibold min-w-0 truncate">📄 ${rf.title} <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(${rf.cat}${rf.filename ? " · " + rf.filename : ""}${sizeTxt})</span></div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${canDl ? `<button data-dl-ref="${rf.id}" title="Descargar archivo o texto" class="text-[11px] text-[var(--link)] hover:underline cursor-pointer">⬇</button>` : ""}
+                <button data-del-ref="${rf.id}" title="Eliminar" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+              </div>
             </div>
             ${rf.content ? `<div class="text-[11px] text-[var(--muted-foreground)] line-clamp-2 whitespace-pre-wrap">${rf.content.slice(0, 220)}${rf.content.length > 220 ? "..." : ""}</div>` : ""}
           `;
+          const dlBtn = item.querySelector("[data-dl-ref]");
+          if (dlBtn) {
+            dlBtn.onclick = async () => {
+              const full = await idbGetRef(rf.id);
+              const rec = full || rf;
+              let blob = rec.blob;
+              if (!blob && rec.content) blob = new Blob([rec.content], { type: "text/plain;charset=utf-8" });
+              if (!blob) return;
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = rec.filename || `${rec.title}.txt`;
+              a.click();
+              URL.revokeObjectURL(url);
+            };
+          }
           item.querySelector("[data-del-ref]").onclick = () => {
             refs = refs.filter(x => x.id !== rf.id);
+            idbDeleteRef(rf.id);
             saveRefs();
             renderRefs();
           };
@@ -2397,11 +2531,109 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         btn.onclick = () => openGeneratedDoc(btn.dataset.expGen);
       });
 
-      let pendingRefFile = "";
+      async function addBulkRefFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        const cat = document.getElementById("exp-ref-bulk-cat")?.value || "Otro";
+        const statusEl = document.getElementById("exp-ref-bulk-status");
+        if (statusEl) statusEl.textContent = `Guardando ${files.length} archivo(s)...`;
+
+        let added = 0;
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          let textContent = "";
+          if (/\.(txt|md|csv|json)$/i.test(file.name)) {
+            try { textContent = await file.text(); } catch {}
+          }
+          const rec = {
+            id: `ref-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+            title: file.name.replace(/\.[^.]+$/, ""),
+            cat,
+            filename: file.name,
+            size: file.size,
+            hasFile: true,
+            createdAt: Date.now() + i,
+            content: textContent,
+            blob: file
+          };
+          await idbPutRef(rec);
+          refs.unshift({ ...rec, blob: undefined });
+          added++;
+        }
+        saveRefs();
+        renderRefs();
+        if (statusEl) {
+          statusEl.textContent = `✅ ${added} archivo(s) guardado(s) de forma permanente en tu biblioteca.`;
+          setTimeout(() => { if (statusEl) statusEl.textContent = ""; }, 4500);
+        }
+      }
+
+      const bulkInput = document.getElementById("exp-ref-bulk");
+      if (bulkInput) {
+        bulkInput.onchange = (e) => {
+          addBulkRefFiles(e.target.files);
+          bulkInput.value = "";
+        };
+      }
+
+      const dropzone = document.getElementById("exp-ref-dropzone");
+      if (dropzone) {
+        dropzone.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          dropzone.style.borderColor = "var(--primary)";
+        });
+        dropzone.addEventListener("dragleave", () => {
+          dropzone.style.borderColor = "var(--border)";
+        });
+        dropzone.addEventListener("drop", (e) => {
+          e.preventDefault();
+          dropzone.style.borderColor = "var(--border)";
+          if (e.dataTransfer?.files?.length) addBulkRefFiles(e.dataTransfer.files);
+        });
+      }
+
+      const refExportBtn = document.getElementById("exp-ref-export");
+      if (refExportBtn) {
+        refExportBtn.onclick = () => {
+          const blob = new Blob([JSON.stringify(refs, null, 2)], { type: "application/json;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `quorum_referencias_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        };
+      }
+
+      const refImportInput = document.getElementById("exp-ref-import");
+      if (refImportInput) {
+        refImportInput.onchange = async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const arr = JSON.parse(await file.text());
+            if (Array.isArray(arr)) {
+              const existing = new Set(refs.map(r => r.id));
+              for (const r of arr) {
+                if (r && r.title && !existing.has(r.id)) {
+                  const rec = { ...r, id: r.id || ("ref-" + Date.now() + Math.random().toString(36).slice(2, 5)), createdAt: r.createdAt || Date.now() };
+                  refs.unshift(rec);
+                  await idbPutRef(rec);
+                }
+              }
+              saveRefs();
+              renderRefs();
+            }
+          } catch {}
+          refImportInput.value = "";
+        };
+      }
+
+      let pendingRefFileObj = null;
       document.getElementById("exp-ref-file").onchange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        pendingRefFile = file.name;
+        pendingRefFileObj = file;
         document.getElementById("exp-ref-file-label").textContent = `Archivo: ${file.name}`;
         if (!document.getElementById("exp-ref-title").value.trim()) {
           document.getElementById("exp-ref-title").value = file.name.replace(/\.[^.]+$/, "");
@@ -2415,14 +2647,26 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         }
       };
 
-      document.getElementById("exp-ref-form").onsubmit = (e) => {
+      document.getElementById("exp-ref-form").onsubmit = async (e) => {
         e.preventDefault();
         const title = document.getElementById("exp-ref-title").value.trim();
         if (!title) return;
         const cat = document.getElementById("exp-ref-cat").value;
         const content = document.getElementById("exp-ref-content").value.trim();
-        refs.unshift({ id: "ref-" + Date.now(), title, cat, filename: pendingRefFile, content });
-        pendingRefFile = "";
+        const rec = {
+          id: "ref-" + Date.now(),
+          title,
+          cat,
+          filename: pendingRefFileObj ? pendingRefFileObj.name : "",
+          size: pendingRefFileObj ? pendingRefFileObj.size : 0,
+          hasFile: Boolean(pendingRefFileObj),
+          createdAt: Date.now(),
+          content,
+          blob: pendingRefFileObj || undefined
+        };
+        await idbPutRef(rec);
+        refs.unshift({ ...rec, blob: undefined });
+        pendingRefFileObj = null;
         document.getElementById("exp-ref-title").value = "";
         document.getElementById("exp-ref-content").value = "";
         document.getElementById("exp-ref-file-label").textContent = "";
@@ -2430,10 +2674,12 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         renderRefs();
       };
 
-      document.getElementById("exp-doc-save-ref").onclick = () => {
+      document.getElementById("exp-doc-save-ref").onclick = async () => {
         const title = document.getElementById("exp-doc-title").textContent;
         const content = document.getElementById("exp-doc-pre").textContent;
-        refs.unshift({ id: "ref-" + Date.now(), title, cat: "Modelo generado", filename: "", content });
+        const rec = { id: "ref-" + Date.now(), title, cat: "Modelo generado", filename: "", size: 0, hasFile: false, createdAt: Date.now(), content };
+        await idbPutRef(rec);
+        refs.unshift(rec);
         saveRefs();
         renderRefs();
         const b = document.getElementById("exp-doc-save-ref");
@@ -2490,6 +2736,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
       };
 
       renderAll();
+      syncRefsFromIDB();
     })();
 
     // --- Módulo de Novedades y Normas (El Peruano / MEF / OECE) ---
