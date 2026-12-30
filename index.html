@@ -528,13 +528,15 @@
         <div id="exp-doc-viewer" class="hidden space-y-2 border-t border-[var(--border)] pt-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div id="exp-doc-title" class="text-xs font-semibold text-[var(--link)]">Documento generado</div>
-            <div class="flex gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <button id="exp-doc-ai-improve" class="px-2.5 py-1 rounded-lg text-xs bg-[var(--content)] border border-[var(--primary)] text-[var(--link)] font-medium hover:opacity-90 cursor-pointer">✨ Mejorar con QUORUM (Refs + Datos)</button>
               <button id="exp-doc-save-ref" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">📚 Guardar en Referencias</button>
               <button id="exp-doc-copy" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">📋 Copiar</button>
               <button id="exp-doc-dl" class="px-2.5 py-1 rounded-lg text-xs bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">⬇ Descargar .doc</button>
             </div>
           </div>
-          <pre id="exp-doc-pre" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[260px] leading-relaxed"></pre>
+          <div id="exp-doc-ai-status" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--link)]"></div>
+          <pre id="exp-doc-pre" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[280px] leading-relaxed"></pre>
         </div>
 
         <!-- Paso 4: Checklist de Documentos Obligatorios -->
@@ -2085,20 +2087,33 @@ Regístrese, comuníquese y cúmplase.
           return;
         }
         refs.forEach(rf => {
+          const isLocked = rf.locked !== false;
           const item = document.createElement("div");
           item.className = "p-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1";
           const sizeTxt = rf.size ? ` · ${(rf.size / 1024).toFixed(1)} KB` : "";
           const canDl = Boolean(rf.hasFile || rf.blob || rf.content);
+          const textBadge = rf.content ? ` · <span class="text-[var(--link)]">📝 Texto leído</span>` : "";
           item.innerHTML = `
             <div class="flex items-center justify-between gap-2">
-              <div class="font-semibold min-w-0 truncate">📄 ${rf.title} <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(${rf.cat}${rf.filename ? " · " + rf.filename : ""}${sizeTxt})</span></div>
-              <div class="flex items-center gap-2 shrink-0">
+              <div class="font-semibold min-w-0 truncate">📄 ${rf.title} <span class="text-[11px] font-normal text-[var(--muted-foreground)]">(${rf.cat}${rf.filename ? " · " + rf.filename : ""}${sizeTxt})${textBadge}</span></div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-lock-ref="${rf.id}" title="${isLocked ? "Protegido contra borrado (clic para desbloquear)" : "Desbloqueado (clic para proteger)"}" class="px-1.5 py-0.5 rounded text-[11px] border border-[var(--border)] bg-[var(--background)] cursor-pointer">${isLocked ? "🔒" : "🔓"}</button>
                 ${canDl ? `<button data-dl-ref="${rf.id}" title="Descargar archivo o texto" class="text-[11px] text-[var(--link)] hover:underline cursor-pointer">⬇</button>` : ""}
-                <button data-del-ref="${rf.id}" title="Eliminar" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer">✕</button>
+                <button data-del-ref="${rf.id}" title="${isLocked ? "Desbloquea (🔓) antes de eliminar" : "Eliminar referencia"}" class="text-[11px] ${isLocked ? "opacity-40 cursor-not-allowed" : "text-[var(--muted-foreground)] hover:text-[var(--error)] cursor-pointer"}">✕</button>
               </div>
             </div>
             ${rf.content ? `<div class="text-[11px] text-[var(--muted-foreground)] line-clamp-2 whitespace-pre-wrap">${rf.content.slice(0, 220)}${rf.content.length > 220 ? "..." : ""}</div>` : ""}
           `;
+          item.querySelector("[data-lock-ref]").onclick = async () => {
+            rf.locked = !isLocked;
+            const full = await idbGetRef(rf.id);
+            if (full) {
+              full.locked = rf.locked;
+              await idbPutRef(full);
+            }
+            saveRefs();
+            renderRefs();
+          };
           const dlBtn = item.querySelector("[data-dl-ref]");
           if (dlBtn) {
             dlBtn.onclick = async () => {
@@ -2116,6 +2131,11 @@ Regístrese, comuníquese y cúmplase.
             };
           }
           item.querySelector("[data-del-ref]").onclick = () => {
+            if (isLocked) {
+              alert("🔒 Este documento de referencia está protegido porque se usa como modelo para generar documentos.\n\nSi realmente necesitas eliminarlo, primero haz clic en el candado 🔒 para desbloquearlo (🔓).");
+              return;
+            }
+            if (!confirm(`¿Seguro que deseas eliminar la referencia "${rf.title}"?`)) return;
             refs = refs.filter(x => x.id !== rf.id);
             idbDeleteRef(rf.id);
             saveRefs();
@@ -2268,10 +2288,135 @@ Regístrese, comuníquese y cúmplase.
         renderAll();
       };
 
+      async function extractDocxText(blob) {
+        try {
+          if (!blob || typeof DecompressionStream === "undefined") return "";
+          const buf = await blob.arrayBuffer();
+          const u8 = new Uint8Array(buf);
+          const dv = new DataView(buf);
+          // Buscar End of Central Directory (0x06054b50)
+          let eocd = -1;
+          for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--) {
+            if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+          }
+          if (eocd < 0) return "";
+          const cdOffset = dv.getUint32(eocd + 16, true);
+          const totalEntries = dv.getUint16(eocd + 10, true);
+          let pos = cdOffset;
+          const dec = new TextDecoder();
+          for (let e = 0; e < totalEntries && pos + 46 <= u8.length; e++) {
+            if (dv.getUint32(pos, true) !== 0x02014b50) break;
+            const method = dv.getUint16(pos + 10, true);
+            const compSize = dv.getUint32(pos + 20, true);
+            const fnameLen = dv.getUint16(pos + 28, true);
+            const extraLen = dv.getUint16(pos + 30, true);
+            const commLen = dv.getUint16(pos + 32, true);
+            const localOff = dv.getUint32(pos + 42, true);
+            const fname = dec.decode(u8.subarray(pos + 46, pos + 46 + fnameLen));
+            pos += 46 + fnameLen + extraLen + commLen;
+            if (fname === "word/document.xml") {
+              const lFnameLen = dv.getUint16(localOff + 26, true);
+              const lExtraLen = dv.getUint16(localOff + 28, true);
+              const dataStart = localOff + 30 + lFnameLen + lExtraLen;
+              const compData = u8.subarray(dataStart, dataStart + compSize);
+              let xmlStr = "";
+              if (method === 0) {
+                xmlStr = dec.decode(compData);
+              } else if (method === 8) {
+                const ds = new DecompressionStream("deflate-raw");
+                const stream = new Blob([compData]).stream().pipeThrough(ds);
+                xmlStr = await new Response(stream).text();
+              }
+              return xmlStr
+                .replace(/<\/w:p>/g, "\n")
+                .replace(/<\/w:tr>/g, "\n")
+                .replace(/<w:tab\/>/g, " ")
+                .replace(/<[^>]+>/g, "")
+                .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+                .replace(/[ \t]{2,}/g, " ")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim()
+                .slice(0, 25000);
+            }
+          }
+        } catch {}
+        return "";
+      }
+
+      function extractReqFacts(f) {
+        const txt = (f.reqText || "") + "\n" + (f.reqReview || "");
+        const pick = (re, fallback) => {
+          const m = txt.match(re);
+          return m && m[1] ? m[1].trim().slice(0, 240) : fallback;
+        };
+        const areaUsuaria = pick(/(?:área\s+usuaria|area\s+usuaria|dependencia\s+usuaria|unidad\s+orgánica)\s*[:\-]\s*([^\n]+)/i, "[COMPLETAR: Unidad Orgánica / Área Usuaria]");
+        const finalidad = pick(/finalidad\s+p[uú]blica\s*[:\-]\s*([^\n]+)/i, "[COMPLETAR: Finalidad pública del requerimiento]");
+        const plazo = pick(/plazo\s+(?:de\s+(?:ejecuci[oó]n|entrega|prestaci[oó]n)|contractual)\s*[:\-]\s*([^\n]+)/i, "[COMPLETAR: Plazo en días calendario]");
+        const lugar = pick(/lugar\s+(?:de\s+(?:entrega|prestaci[oó]n|ejecuci[oó]n))\s*[:\-]\s*([^\n]+)/i, "[COMPLETAR: Lugar de entrega / prestación]");
+        const prevKeys = Object.keys(f.docs || {}).filter(k => f.docs[k]);
+        return { areaUsuaria, finalidad, plazo, lugar, prevKeys };
+      }
+
+      function getMatchingRefs(kind, f) {
+        const catMap = {
+          "devolucion-req": ["Requerimiento"],
+          "anexo1": ["Anexos 1-2 / Estrategia", "Requerimiento"],
+          "anexo2": ["Anexos 1-2 / Estrategia"],
+          "estrategia": ["Anexos 1-2 / Estrategia"],
+          "informe-comite": ["Comité / Gerencia"],
+          "acta-aprob-bases": ["Comité / Gerencia", "Bases / Pliego"],
+          "bases-estandar": ["Bases / Pliego"],
+          "remision-tecnica": ["Bases / Pliego"],
+          "pliego-consultas": ["Bases / Pliego"],
+          "bases-integradas": ["Bases / Pliego"],
+          "remision-muestrario": ["Buena Pro / Contrato", "Bases / Pliego"],
+          "acta-buena-pro": ["Buena Pro / Contrato"],
+          "rev-perfeccionamiento": ["Buena Pro / Contrato"],
+          "contrato-proforma": ["Buena Pro / Contrato"]
+        };
+        const targetCats = catMap[kind] || [];
+        const tipoLow = (f.tipo || "").toLowerCase();
+        const procLow = inferProc2026(f.tipo, f.monto).toLowerCase();
+        return [...refs].sort((a, b) => {
+          const score = (r) => {
+            let s = 0;
+            if (targetCats.includes(r.cat)) s += 10;
+            const hay = `${r.title} ${r.filename || ""}`.toLowerCase();
+            if (tipoLow && hay.includes(tipoLow.slice(0, 5))) s += 4;
+            if (procLow.includes("abreviada") && hay.includes("abreviad")) s += 4;
+            else if (procLow.includes("licitación pública (lp)") && hay.includes("licitacion-publica") && !hay.includes("abreviad")) s += 4;
+            if (r.content && r.content.length > 30) s += 3;
+            if (r.locked !== false) s += 1;
+            return s;
+          };
+          return score(b) - score(a);
+        }).slice(0, 4);
+      }
+
+      async function ensureRefContents(matched) {
+        let updated = false;
+        for (const r of matched) {
+          if (!r.content && r.filename && /\.docx$/i.test(r.filename)) {
+            const full = await idbGetRef(r.id);
+            if (full && full.blob) {
+              const txt = await extractDocxText(full.blob);
+              if (txt) {
+                r.content = txt;
+                full.content = txt;
+                await idbPutRef(full);
+                updated = true;
+              }
+            }
+          }
+        }
+        if (updated) { saveRefs(); renderRefs(); }
+      }
+
       function buildExpDoc(kind, f) {
         const proc = inferProc2026(f.tipo, f.monto);
         const montoTxt = `S/ ${Number(f.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}`;
         const fecha = "[COMPLETAR: Ciudad, __ de ________ de 2026]";
+        const facts = extractReqFacts(f);
         const map = {
           "informe-comite": {
             title: "Informe de Solicitud de Comité / Órgano a Cargo",
@@ -2284,7 +2429,8 @@ REFERENCIA: Ley N.° 32069 (Art. 25) · D.S. N.° 009-2025-EF y modif. D.S. N.°
 FECHA    : ${fecha}
 
 I. ANTECEDENTES
-El Área Usuaria remitió el requerimiento correspondiente al objeto "${f.name}" (${f.tipo}), cuya cuantía estimada asciende a ${montoTxt}, correspondiendo un procedimiento de ${proc}.
+El Área Usuaria (${facts.areaUsuaria}) remitió el requerimiento correspondiente al objeto "${f.name}" (${f.tipo}), cuya cuantía estimada asciende a ${montoTxt}, correspondiendo un procedimiento de ${proc}.
+Finalidad pública: ${facts.finalidad}
 
 II. ANÁLISIS TÉCNICO-LEGAL
 Conforme al artículo 25 de la Ley N.° 32069 y la Guía de Actuaciones Preparatorias (R.D. N.° 0013-2026-EF/54.01 / R.D. N.° 0019-2026-EF/54.01), corresponde determinar si la conducción estará a cargo de un Comprador Público certificado o de un Comité/Jurado según la complejidad técnica y objeto.
@@ -2305,15 +2451,16 @@ Se recomienda aprobar la conducción mediante ${f.organo} y emitir el acto resol
 1. Expediente / Proceso : ${f.name}
 2. Objeto contractual   : ${f.tipo}
 3. Cuantía referencial  : ${montoTxt} (${proc})
-4. Área Usuaria / ATE   : [COMPLETAR: Unidad Orgánica]
-5. Verificación DEC:
-   [x] Finalidad pública y objetivo definidos
+4. Área Usuaria / ATE   : ${facts.areaUsuaria}
+5. Plazo / Lugar        : ${facts.plazo} | ${facts.lugar}
+6. Verificación DEC:
+   [x] Finalidad pública definida: ${facts.finalidad}
    [x] Sin direccionamiento a marcas o barreras injustificadas (Art. 5.1.h Ley 32069)
    [ ] Disponibilidad presupuestal / CCP verificada
    [ ] Inclusión en PAC / Cuadro Multianual de Necesidades
 
-Observaciones del Requerimiento:
-${f.reqText ? f.reqText.slice(0, 400) + (f.reqText.length > 400 ? "..." : "") : "[COMPLETAR: Resumen del requerimiento]"}`
+Resumen del Requerimiento:
+${f.reqText ? f.reqText.slice(0, 500) + (f.reqText.length > 500 ? "..." : "") : "[COMPLETAR: Resumen del requerimiento]"}`
           },
           "anexo2": {
             title: "Anexo N.° 2 — Interacción / Indagación de Mercado",
@@ -2505,16 +2652,93 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         };
         const doc = map[kind];
         if (!doc) return null;
-        if (refs.length) {
-          const refLines = refs.slice(0, 5).map(r => `- [${r.cat}] ${r.title}${r.filename ? ` (${r.filename})` : ""}`).join("\n");
-          doc.body += `\n\n--- REFERENCIAS ALMACENADAS EN TU BIBLIOTECA ---\n${refLines}`;
+        const matched = getMatchingRefs(kind, f);
+        if (matched.length) {
+          const refLines = matched.map(r => `- [${r.cat}] ${r.title}${r.filename ? ` (${r.filename})` : ""}${r.content ? " · (Texto leído)" : ""}`).join("\n");
+          doc.body += `\n\n--- REFERENCIAS APLICADAS DE TU BIBLIOTECA ---\n${refLines}`;
         }
         return doc;
       }
 
-      function openGeneratedDoc(kind) {
+      let lastOpenedKind = null;
+      async function aiImproveExpDoc(kind) {
+        const f = getActive();
+        if (!f || !kind) return;
+        const statusEl = document.getElementById("exp-doc-ai-status");
+        const preEl = document.getElementById("exp-doc-pre");
+        const titleEl = document.getElementById("exp-doc-title");
+        if (!getApiKey()) {
+          if (statusEl) {
+            statusEl.textContent = "💡 Borrador pre-llenado con datos del Requerimiento. Conecta tu Gemini API Key (⚙️ arriba a la derecha) para que QUORUM lo redacte y mejore usando el contenido completo de tus Referencias.";
+            statusEl.classList.remove("hidden");
+          }
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = "🦉 QUORUM está leyendo tus Referencias, el Requerimiento y las fases previas para redactar una versión mejorada...";
+          statusEl.classList.remove("hidden");
+        }
+        try {
+          const matched = getMatchingRefs(kind, f);
+          await ensureRefContents(matched);
+          const refContext = matched.map((r, idx) =>
+            `[REFERENCIA ${idx + 1}: ${r.title} (${r.cat})]\n${r.content ? r.content.slice(0, 3500) : "(Archivo adjunto sin texto plano; usar solo como referencia de existencia)"}`
+          ).join("\n\n");
+
+          const prevDocs = Object.entries(f.docs || {})
+            .filter(([k, v]) => k !== kind && v)
+            .slice(-4)
+            .map(([k, v]) => `[FASE PREVIA - ${k}]\n${String(v).slice(0, 1500)}`)
+            .join("\n\n");
+
+          const prompt = `Redacta y mejora profesionalmente el siguiente documento del expediente de contratación:
+DOCUMENTO SOLICITADO: ${titleEl?.textContent || kind}
+EXPEDIENTE: ${f.name} | Objeto: ${f.tipo} | Cuantía: S/ ${Number(f.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })} | Procedimiento: ${inferProc2026(f.tipo, f.monto)} | Órgano: ${f.organo}
+
+REQUERIMIENTO DEL ÁREA USUARIA:
+${(f.reqText || "No cargado aún").slice(0, 4000)}
+
+REVISIÓN DEL REQUERIMIENTO:
+${(f.reqReview || "No realizada aún").slice(0, 1500)}
+
+DOCUMENTOS DE FASES PREVIAS DEL EXPEDIENTE:
+${prevDocs || "Aún no hay documentos previos."}
+
+DOCUMENTOS DE REFERENCIA DE LA BIBLIOTECA DEL USUARIO:
+${refContext || "Sin referencias cargadas."}
+
+BORRADOR BASE:
+${(preEl?.textContent || "").slice(0, 2500)}
+
+INSTRUCCIONES OBLIGATORIAS DE ESPECIALISTA:
+1. NO copies ni pegues textualmente las referencias; tómalas como modelo de estructura, estilo institucional y cláusulas, MEJÓRALAS jurídicamente bajo la Ley N.° 32069 y D.S. N.° 009-2025-EF (y R.D. N.° 0013-2026-EF/54.01).
+2. LLENA automáticamente todos los campos posibles con los datos reales del Requerimiento y de las fases previas del expediente.
+3. Solo deja [COMPLETAR: ...] para datos que genuinamente no figuren todavía en el expediente.
+4. Devuelve únicamente el documento final listo para copiar o descargar en Word.`;
+
+          const improved = await callGemini(prompt);
+          if (improved && improved.trim()) {
+            f.docs[kind] = improved.trim();
+            saveFolders();
+            if (preEl) preEl.textContent = improved.trim();
+            if (statusEl) {
+              statusEl.textContent = `✅ Redactado y mejorado por QUORUM usando ${matched.length} referencia(s) y los datos del expediente.`;
+            }
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `⚠️ No se pudo mejorar con IA (${err?.message || "error de red"}). Se mantiene el borrador pre-llenado.`;
+        }
+      }
+
+      const aiImproveBtn = document.getElementById("exp-doc-ai-improve");
+      if (aiImproveBtn) aiImproveBtn.onclick = () => aiImproveExpDoc(lastOpenedKind);
+
+      async function openGeneratedDoc(kind) {
         const f = getActive();
         if (!f) return;
+        lastOpenedKind = kind;
+        const matched = getMatchingRefs(kind, f);
+        await ensureRefContents(matched);
         const doc = buildExpDoc(kind, f);
         if (!doc) return;
         f.docs[kind] = doc.body;
@@ -2525,6 +2749,18 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         document.getElementById("exp-doc-title").textContent = doc.title;
         document.getElementById("exp-doc-pre").textContent = doc.body;
         document.getElementById("exp-doc-viewer").classList.remove("hidden");
+
+        if (getApiKey()) {
+          aiImproveExpDoc(kind);
+        } else {
+          const statusEl = document.getElementById("exp-doc-ai-status");
+          if (statusEl) {
+            statusEl.textContent = matched.length
+              ? `📌 Pre-llenado con datos del Requerimiento y ${matched.length} referencia(s) compatible(s). Conecta tu API Key en ⚙️ para que QUORUM redacte y mejore el documento completo con IA.`
+              : "💡 Conecta tu API Key en ⚙️ Conectar IA y sube tus modelos en 📚 Referencias para que QUORUM redacte cada documento mejorado y lleno con tus datos.";
+            statusEl.classList.remove("hidden");
+          }
+        }
       }
 
       document.querySelectorAll(".exp-gen-btn").forEach(btn => {
@@ -2536,7 +2772,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         if (!files.length) return;
         const cat = document.getElementById("exp-ref-bulk-cat")?.value || "Otro";
         const statusEl = document.getElementById("exp-ref-bulk-status");
-        if (statusEl) statusEl.textContent = `Guardando ${files.length} archivo(s)...`;
+        if (statusEl) statusEl.textContent = `Procesando y protegiendo ${files.length} archivo(s)...`;
 
         let added = 0;
         for (let i = 0; i < files.length; i++) {
@@ -2544,6 +2780,8 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
           let textContent = "";
           if (/\.(txt|md|csv|json)$/i.test(file.name)) {
             try { textContent = await file.text(); } catch {}
+          } else if (/\.docx$/i.test(file.name)) {
+            textContent = await extractDocxText(file);
           }
           const rec = {
             id: `ref-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2552,6 +2790,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
             filename: file.name,
             size: file.size,
             hasFile: true,
+            locked: true,
             createdAt: Date.now() + i,
             content: textContent,
             blob: file
@@ -2563,7 +2802,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
         saveRefs();
         renderRefs();
         if (statusEl) {
-          statusEl.textContent = `✅ ${added} archivo(s) guardado(s) de forma permanente en tu biblioteca.`;
+          statusEl.textContent = `✅ ${added} archivo(s) guardado(s) y protegidos (🔒) en tu biblioteca.`;
           setTimeout(() => { if (statusEl) statusEl.textContent = ""; }, 4500);
         }
       }
@@ -2644,6 +2883,10 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
             document.getElementById("exp-ref-content").value = String(rd.result || "");
           };
           rd.readAsText(file);
+        } else if (/\.docx$/i.test(file.name)) {
+          extractDocxText(file).then(txt => {
+            if (txt) document.getElementById("exp-ref-content").value = txt;
+          });
         }
       };
 
@@ -2660,6 +2903,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
           filename: pendingRefFileObj ? pendingRefFileObj.name : "",
           size: pendingRefFileObj ? pendingRefFileObj.size : 0,
           hasFile: Boolean(pendingRefFileObj),
+          locked: true,
           createdAt: Date.now(),
           content,
           blob: pendingRefFileObj || undefined
@@ -2677,7 +2921,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
       document.getElementById("exp-doc-save-ref").onclick = async () => {
         const title = document.getElementById("exp-doc-title").textContent;
         const content = document.getElementById("exp-doc-pre").textContent;
-        const rec = { id: "ref-" + Date.now(), title, cat: "Modelo generado", filename: "", size: 0, hasFile: false, createdAt: Date.now(), content };
+        const rec = { id: "ref-" + Date.now(), title, cat: "Modelo generado", filename: "", size: 0, hasFile: false, locked: true, createdAt: Date.now(), content };
         await idbPutRef(rec);
         refs.unshift(rec);
         saveRefs();
