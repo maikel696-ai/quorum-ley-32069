@@ -257,6 +257,10 @@
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>
             <span>Procesos de Contratación</span>
           </button>
+          <button data-tab="referencias" class="nav-tab flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer text-left">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>Biblioteca de Referencias</span>
+          </button>
           <button data-tab="docs" class="nav-tab flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium border transition cursor-pointer text-left">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>Redactor Rápido</span>
@@ -395,7 +399,7 @@
           <button data-exp-step="prep" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">2. Actos Preparatorios</button>
           <button data-exp-step="bases" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">3. Bases y Selección</button>
           <button data-exp-step="check" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">4. Checklist</button>
-          <button data-exp-step="refs" class="exp-step-btn px-3 py-1.5 rounded-lg border font-medium cursor-pointer">📚 Referencias</button>
+          <button type="button" onclick="switchTab('referencias')" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] font-medium cursor-pointer">📚 Biblioteca de Referencias →</button>
         </div>
 
         <!-- Paso 0: Flujograma Interactivo de 3 Fases (desde 0) -->
@@ -546,73 +550,75 @@
           </div>
           <div id="exp-checklist-items" class="space-y-1.5 max-h-[360px] overflow-y-auto pr-1"></div>
         </div>
+      </div>
+    </section>
 
-        <!-- Paso 5: Biblioteca de Documentos de Referencia (para reutilizar en futuros documentos) -->
-        <div id="exp-panel-refs" class="exp-panel hidden space-y-3 text-xs">
-          <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="font-semibold">Repositorio de Documentación de Referencia <span id="exp-ref-count" class="text-[11px] font-normal text-[var(--link)]">(0 guardados)</span></div>
-                <div class="text-[var(--muted-foreground)]">
-                  Sube varios archivos en bloque o pega modelos propios. Se guardan de forma permanente en este navegador (IndexedDB) y puedes exportarlos como respaldo.
-                </div>
-              </div>
-              <div class="flex gap-1.5 shrink-0">
-                <button id="exp-ref-export" type="button" title="Exportar toda la biblioteca (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">⬇ Exportar</button>
-                <label title="Importar biblioteca (.json)" class="px-2 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
-                  ⬆ Importar<input id="exp-ref-import" type="file" accept=".json" class="hidden" />
-                </label>
+    <!-- TAB BIBLIOTECA DE REFERENCIAS (GLOBAL PARA TODOS LOS PROCESOS) -->
+    <section id="tab-referencias" class="tab-panel hidden">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 text-xs">
+        <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">Biblioteca de Referencias <span id="exp-ref-count" class="text-xs font-normal text-[var(--link)]">(0 guardados)</span></h2>
+              <div class="text-[var(--muted-foreground)]">
+                Tus modelos institucionales (Bases Estándar, informes, anexos, actas, contratos) viven aquí de forma global y segura (`🔒`), disponibles para todos tus procesos sin borrarse al cerrar sesión.
               </div>
             </div>
-
-            <!-- Subida en bloque (varios archivos a la vez) -->
-            <div id="exp-ref-dropzone" class="p-3 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] text-center space-y-1.5 transition">
-              <div class="font-medium">📦 Subida en bloque (1 o varios archivos a la vez)</div>
-              <div class="text-[11px] text-[var(--muted-foreground)]">Arrastra tus PDF, Word, Excel o TXT aquí, o selecciónalos todos juntos. Se guardan automáticamente al instante.</div>
-              <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-                <select id="exp-ref-bulk-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs">
-                  <option value="Requerimiento">Requerimiento / Devolución</option>
-                  <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
-                  <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
-                  <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
-                  <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
-                  <option value="Otro">Otro documento</option>
-                </select>
-                <label class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
-                  📁 Seleccionar varios archivos<input id="exp-ref-bulk" type="file" multiple accept=".txt,.md,.csv,.json,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx" class="hidden" />
-                </label>
-              </div>
-              <div id="exp-ref-bulk-status" class="text-[11px] text-[var(--link)] font-medium"></div>
+            <div class="flex gap-1.5 shrink-0">
+              <button id="exp-ref-export" type="button" title="Exportar toda la biblioteca (.json)" class="px-2.5 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">⬇ Exportar</button>
+              <label title="Importar biblioteca (.json)" class="px-2.5 py-1 rounded-lg text-[11px] border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
+                ⬆ Importar<input id="exp-ref-import" type="file" accept=".json" class="hidden" />
+              </label>
             </div>
-
-            <!-- Formulario manual / individual -->
-            <details class="text-xs">
-              <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">+ O agregar manualmente un texto / extracto individual</summary>
-              <form id="exp-ref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                <input id="exp-ref-title" type="text" placeholder="Nombre del documento (ej. Modelo Informe Comité)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
-                <select id="exp-ref-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-                  <option value="Requerimiento">Requerimiento / Devolución</option>
-                  <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
-                  <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
-                  <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
-                  <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
-                  <option value="Otro">Otro documento</option>
-                </select>
-                <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                  <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
-                    📎 Cargar archivo (.pdf/.docx/.xlsx/.pptx/.txt)<input id="exp-ref-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx" class="hidden" />
-                  </label>
-                  <span id="exp-ref-file-label" class="text-[11px] text-[var(--muted-foreground)]"></span>
-                </div>
-                <textarea id="exp-ref-content" rows="3" placeholder="Contenido o extracto clave de referencia (si subiste PDF/Word, pega aquí el texto que quieras usar como modelo)..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
-                <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
-                  💾 Guardar en biblioteca de referencias
-                </button>
-              </form>
-            </details>
           </div>
-          <div id="exp-ref-list" class="space-y-2 max-h-[300px] overflow-y-auto pr-1"></div>
+
+          <!-- Subida en bloque (varios archivos a la vez) -->
+          <div id="exp-ref-dropzone" class="p-3 rounded-xl border-2 border-dashed border-[var(--border)] bg-[var(--background)] text-center space-y-1.5 transition">
+            <div class="font-medium">📦 Subida en bloque (1 o varios archivos a la vez)</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Arrastra tus PDF, Word, Excel o TXT aquí, o selecciónalos todos juntos. Se guardan protegidos (`🔒`) al instante.</div>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <select id="exp-ref-bulk-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-xs">
+                <option value="Requerimiento">Requerimiento / Devolución</option>
+                <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
+                <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
+                <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
+                <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
+                <option value="Otro">Otro documento</option>
+              </select>
+              <label class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                📁 Seleccionar varios archivos<input id="exp-ref-bulk" type="file" multiple accept=".txt,.md,.csv,.json,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx" class="hidden" />
+              </label>
+            </div>
+            <div id="exp-ref-bulk-status" class="text-[11px] text-[var(--link)] font-medium"></div>
+          </div>
+
+          <!-- Formulario manual / individual -->
+          <details class="text-xs">
+            <summary class="cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">+ O agregar manualmente un texto / archivo individual</summary>
+            <form id="exp-ref-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <input id="exp-ref-title" type="text" placeholder="Nombre del documento (ej. Modelo Informe Comité)" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" required />
+              <select id="exp-ref-cat" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+                <option value="Requerimiento">Requerimiento / Devolución</option>
+                <option value="Anexos 1-2 / Estrategia">Anexos 1-2 / Estrategia</option>
+                <option value="Comité / Gerencia">Informe Comité / Gerencia</option>
+                <option value="Bases / Pliego">Bases / Pliego / Área Técnica</option>
+                <option value="Buena Pro / Contrato">Acta Buena Pro / Contrato</option>
+                <option value="Otro">Otro documento</option>
+              </select>
+              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
+                <label class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--card)] cursor-pointer">
+                  📎 Cargar archivo (.pdf/.docx/.xlsx/.pptx/.txt)<input id="exp-ref-file" type="file" accept=".txt,.md,.csv,.json,.doc,.docx,.pdf,.xls,.xlsx,.ppt,.pptx" class="hidden" />
+                </label>
+                <span id="exp-ref-file-label" class="text-[11px] text-[var(--muted-foreground)]"></span>
+              </div>
+              <textarea id="exp-ref-content" rows="3" placeholder="Contenido o extracto clave de referencia (si subiste PDF/Word, pega aquí el texto que quieras usar como modelo)..." class="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]"></textarea>
+              <button type="submit" class="sm:col-span-2 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 cursor-pointer">
+                💾 Guardar en biblioteca de referencias
+              </button>
+            </form>
+          </details>
         </div>
+        <div id="exp-ref-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1"></div>
       </div>
     </section>
 
