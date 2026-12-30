@@ -2544,21 +2544,24 @@ III. CRONOGRAMA ESTIMADO EN PLADICOP
 - Convocatoria en PLADICOP                  : [COMPLETAR]`
           },
           "bases-estandar": {
-            title: "Bases Estándar — Contenido para Word Oficial MEF (R.M. N.° 443-2026-EF/54)",
+            title: "Bases Estándar — Llenado de Selecciones Permitidas (Word Oficial R.M. N.° 443-2026-EF/54)",
             checkIdx: 8,
-            body: `CONTENIDO PARA LLENAR LAS BASES ESTÁNDAR OFICIALES (.DOCX) — R.M. N.° 443-2026-EF/54
-⚠️ IMPORTANTE: Descarga y utiliza el archivo Word (.docx) oficial correspondiente a "${proc} — ${f.tipo}" SIN alterar su estructura ni formato oficial (para no vulnerar su validez). Copia aquí solo los datos de la Sección Específica:
+            body: `GUÍA DE LLENADO DE SELECCIONES PERMITIDAS — BASES ESTÁNDAR (.DOCX) — R.M. N.° 443-2026-EF/54
+⚠️ REGLA ESTRICTA: En el archivo Word (.docx) oficial correspondiente a "${proc} — ${f.tipo}", SOLO se modifican y completan las selecciones/campos permitidos (indicados entre corchetes y notas "Importante" de las propias Bases) con los datos del Requerimiento y documentos complementarios previos. NO modificar la Sección General ni las cláusulas estándar fijas.
 
-Expediente: ${f.name} | Objeto: ${f.tipo} | Cuantía: ${montoTxt} | Plazo: ${facts.plazo} | Lugar: ${facts.lugar}
-Marco normativo: Ley N.° 32069, D.S. N.° 009-2025-EF (y modif.) y R.M. N.° 443-2026-EF/54.
+DATOS CONSOLIDADOS DEL EXPEDIENTE PARA LLENAR SELECCIONES PERMITIDAS:
+- Expediente / Objeto : ${f.name} (${f.tipo})
+- Cuantía / CCP       : ${montoTxt} | Plazo: ${facts.plazo} | Lugar: ${facts.lugar}
+- Área Usuaria        : ${facts.areaUsuaria}
+- Conducción / Órgano : ${f.organo}
+- Finalidad pública   : ${facts.finalidad}
 
-SECCIÓN GENERAL: Intacta del formato Word oficial (.docx) del MEF.
-SECCIÓN ESPECÍFICA (datos para completar el Word oficial):
-1. Capítulo I — Generalidades: Entidad [COMPLETAR], Objeto (${f.name}), Cuantía (${montoTxt}), Plazo (${facts.plazo}), Fuente de financiamiento [COMPLETAR].
-2. Capítulo II — Del Procedimiento de Selección: Cronograma PLADICOP, requisitos de admisión, evaluación y calificación.
-3. Capítulo III — Requerimiento: Insertar TDR/EETT revisados del Área Usuaria (${facts.areaUsuaria}).
-4. Capítulo IV — Factores de Evaluación: Según Valor por Dinero del formato oficial de ${proc}.
-5. Capítulo V — Proforma del Contrato: Garantías (Art. 61), penalidades (Art. 120), conformidad, solución de controversias.`
+SECCIONES EDITABLES A COMPLETAR EN EL WORD OFICIAL:
+1. Capítulo I — Generalidades: Entidad [COMPLETAR], Objeto (${f.name}), Cuantía (${montoTxt}), Plazo (${facts.plazo}), Fuente de financiamiento / CCP [COMPLETAR según Solicitud CCP].
+2. Capítulo II — Del Procedimiento de Selección: Cronograma PLADICOP, selección de documentos de admisión (ej. muestras si aplica en Bienes), requisitos de calificación y otorgamiento de buena pro.
+3. Capítulo III — Requerimiento: Incorporar TDR/EETT revisados del Área Usuaria (${facts.areaUsuaria}).
+4. Capítulo IV — Factores de Evaluación: Seleccionar los factores permitidos según Estrategia de Contratación y Valor por Dinero.
+5. Capítulo V — Proforma del Contrato: Completar campos permitidos (garantías Art. 61, penalidades Art. 120, conformidad, JPRD si aplica).`
           },
           "pliego-consultas": {
             title: "Pliego de Absolución de Consultas y Observaciones",
@@ -2741,7 +2744,7 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
           const strictRule = isExcelStrict
             ? "0. REGLA ESTRICTA DE FORMATO OFICIAL (EXCEL MEF): Anexo 1, Anexo 2 y Estrategia de Contratación DEBEN respetar estrictamente el formato oficial Excel (.xlsx) de la R.D. N.° 0013-2026-EF/54.01 (y R.D. N.° 0019-2026-EF/54.01). NO inventes otro formato. Entrega los datos organizados exactamente por cada campo/sección del Excel oficial listos para trasladar sin alterar su validez.\n"
             : (isBasesStrict
-              ? "0. REGLA ESTRICTA DE FORMATO OFICIAL (WORD BASES ESTÁNDAR MEF): Las Bases Estándar DEBEN usar el archivo Word (.docx) oficial de la R.M. N.° 443-2026-EF/54 correspondiente al objeto y procedimiento SIN alterar la Sección General ni el formato oficial. Redacta únicamente el contenido completo y técnico para llenar la Sección Específica (Capítulos I al V) con los datos del Requerimiento.\n"
+              ? "0. REGLA ESTRICTA DE BASES ESTÁNDAR (WORD .DOCX MEF — R.M. N.° 443-2026-EF/54): SOLO se pueden modificar y llenar las selecciones/campos permitidos indicados claramente en las propias Bases Estándar (corchetes [...] y notas 'Importante'). PROHIBIDO alterar la Sección General ni las cláusulas estándar fijas. Completa las selecciones permitidas usando todos los datos del Requerimiento y de los documentos complementarios previos (Anexo 1, CCP, Estrategia, Comité/DEC, Anexo 2, Pliego).\n"
               : "");
 
           const prompt = `Redacta y mejora profesionalmente el siguiente documento del expediente de contratación:
@@ -2786,6 +2789,60 @@ ${strictRule}1. NO copies ni pegues textualmente las referencias; tómalas como 
       const aiImproveBtn = document.getElementById("exp-doc-ai-improve");
       if (aiImproveBtn) aiImproveBtn.onclick = () => aiImproveExpDoc(lastOpenedKind);
 
+      async function aiReviewBases(customDocxText = "") {
+        const f = getActive();
+        if (!f) return;
+        const statusEl = document.getElementById("exp-doc-ai-status");
+        const preEl = document.getElementById("exp-doc-pre");
+        if (!getApiKey()) {
+          if (statusEl) {
+            statusEl.textContent = "⚠️ Conecta tu Gemini API Key en ⚙️ Conectar IA (arriba a la derecha) para ejecutar la revisión de Bases con IA.";
+            statusEl.classList.remove("hidden");
+          }
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = "🔍 QUORUM está auditando las Bases (selecciones permitidas, cláusulas fijas y coherencia con Requerimiento/CCP/Estrategia)...";
+          statusEl.classList.remove("hidden");
+        }
+        try {
+          const textToAudit = customDocxText || (preEl?.textContent || "");
+          const prevDocs = Object.entries(f.docs || {})
+            .filter(([k, v]) => !["bases-estandar", "bases-integradas"].includes(k) && v)
+            .slice(-5)
+            .map(([k, v]) => `[${k}]\n${String(v).slice(0, 1200)}`)
+            .join("\n\n");
+
+          const auditPrompt = `Actúa como especialista senior en contrataciones públicas (Ley N.° 32069, D.S. N.° 009-2025-EF y R.M. N.° 443-2026-EF/54).
+AUDITA estas Bases del expediente "${f.name}" (${f.tipo}, S/ ${Number(f.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}, ${inferProc2026(f.tipo, f.monto)}):
+
+TEXTO DE BASES A REVISAR:
+${textToAudit.slice(0, 12000)}
+
+REQUERIMIENTO DEL ÁREA USUARIA:
+${(f.reqText || "No cargado").slice(0, 3000)}
+
+DOCUMENTOS COMPLEMENTARIOS PREVIOS:
+${prevDocs || "Sin documentos previos."}
+
+VERIFICA Y REPORTA EN LISTA CLARA:
+1. ¿Se respetó la estructura oficial de R.M. N.° 443-2026-EF/54 modificando SOLO las selecciones permitidas (sin alterar Sección General ni cláusulas fijas)?
+2. Coherencia con el Requerimiento, CCP/cuantía, Estrategia de Contratación y plazo/lugar.
+3. Campos o corchetes [...] que falten llenar o selecciones mal elegidas.
+4. Posibles vicios de nulidad, direccionamiento (Art. 5.1.h) o factores de evaluación incorrectos, y cómo corregirlos.`;
+
+          const review = await callGemini(auditPrompt);
+          if (review && review.trim()) {
+            if (preEl) {
+              preEl.textContent = `${textToAudit}\n\n==================== AUDITORÍA IA DE BASES (QUORUM) ====================\n${review.trim()}`;
+            }
+            if (statusEl) statusEl.textContent = "✅ Revisión de Bases con IA completada (ver reporte al final del visor).";
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = `⚠️ Error al revisar Bases con IA (${err?.message || "red"}).`;
+        }
+      }
+
       function renderStrictFormatBar(kind, f, matched) {
         const bar = document.getElementById("exp-doc-strict-bar");
         if (!bar) return;
@@ -2803,13 +2860,15 @@ ${strictRule}1. NO copies ni pegues textualmente las referencias; tómalas como 
           : "https://www.gob.pe/institucion/mef/normas-legales/8666162-443-2026-ef-54";
         const msg = isExcel
           ? `<strong>⚠️ Formato Oficial Estricto (Excel .xlsx):</strong> Anexo 1, Anexo 2 y Estrategia deben respetar estrictamente el Excel oficial de la <strong>R.D. N.° 0013-2026-EF/54.01</strong> sin alterar su estructura. Usa esta guía para llenar sus celdas.`
-          : `<strong>⚠️ Formato Oficial Estricto (Word .docx):</strong> Para <strong>${proc} (${f.tipo})</strong> debes usar el archivo Word oficial de la <strong>R.M. N.° 443-2026-EF/54</strong> sin modificar el formato oficial para no vulnerar su validez.`;
+          : `<strong>⚠️ Bases Estándar (Word .docx — R.M. N.° 443-2026-EF/54):</strong> Para <strong>${proc} (${f.tipo})</strong> solo puedes modificar/llenar las <strong>selecciones permitidas</strong> marcadas en las propias Bases (con datos del Requerimiento y documentos previos), sin alterar las partes fijas.`;
 
         bar.innerHTML = `
           <div>${msg}</div>
           <div class="flex flex-wrap items-center gap-2">
-            <a href="${normUrl}" target="_blank" rel="noopener" class="underline font-semibold text-amber-900">🔗 Ver formatos oficiales MEF (gob.pe)</a>
-            ${officialRef ? `<button id="exp-doc-dl-official" type="button" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white font-medium cursor-pointer">⬇ Descargar formato de tu Biblioteca (${officialRef.filename})</button>` : ""}
+            <a href="${normUrl}" target="_blank" rel="noopener" class="underline font-semibold text-amber-900">🔗 Formatos MEF (gob.pe)</a>
+            ${officialRef ? `<button id="exp-doc-dl-official" type="button" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white font-medium cursor-pointer">⬇ Descargar Word/Excel oficial (${officialRef.filename})</button>` : ""}
+            ${isBases ? `<button id="exp-doc-review-bases" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-700 text-white font-medium cursor-pointer">🔍 Revisar Bases con IA</button>` : ""}
+            ${isBases ? `<label class="px-2.5 py-1 rounded-lg border border-amber-700 text-amber-950 font-medium cursor-pointer">📄 Subir .docx llenado para revisar<input id="exp-doc-audit-docx" type="file" accept=".docx,.txt" class="hidden" /></label>` : ""}
           </div>
         `;
         bar.classList.remove("hidden");
@@ -2824,6 +2883,18 @@ ${strictRule}1. NO copies ni pegues textualmente las referencias; tómalas como 
             a.download = full.filename || officialRef.filename;
             a.click();
             URL.revokeObjectURL(url);
+          };
+        }
+        const revBtn = document.getElementById("exp-doc-review-bases");
+        if (revBtn) revBtn.onclick = () => aiReviewBases();
+        const auditInput = document.getElementById("exp-doc-audit-docx");
+        if (auditInput) {
+          auditInput.onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const txt = /\.docx$/i.test(file.name) ? await extractDocxText(file) : await file.text();
+            if (txt) aiReviewBases(txt);
+            auditInput.value = "";
           };
         }
       }
