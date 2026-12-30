@@ -543,6 +543,7 @@
               <button id="exp-doc-dl" class="px-2.5 py-1 rounded-lg text-xs bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">⬇ Descargar .doc</button>
             </div>
           </div>
+          <div id="exp-doc-strict-bar" class="hidden text-[11px] p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1.5"></div>
           <div id="exp-doc-ai-status" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--link)]"></div>
           <pre id="exp-doc-pre" class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs font-mono whitespace-pre-wrap overflow-y-auto max-h-[280px] leading-relaxed"></pre>
         </div>
@@ -2008,10 +2009,10 @@ Regístrese, comuníquese y cúmplase.
             steps: [
               { id: "f1-1", label: "1. Recepción del requerimiento", go: "req" },
               { id: "f1-2", label: "2. Revisión del requerimiento y tipo", go: "req", branch: "¿Errores? SÍ → Devolución documentada / Subsanación · NO → Continúa", gen: "devolucion-req", genLabel: "↩️ Devolución" },
-              { id: "f1-3", label: "3. Anexo 1: Formato de interacción", go: "prep", gen: "anexo1", genLabel: "📋 Anexo 1" },
-              { id: "f1-4", label: "4. Ejecutar interacción con el mercado", go: "prep", gen: "anexo2", genLabel: "📋 Anexo 2" },
+              { id: "f1-3", label: "3. Anexo 1: Formato de interacción (Excel oficial MEF)", go: "prep", gen: "anexo1", genLabel: "📋 Anexo 1" },
+              { id: "f1-4", label: "4. Ejecutar interacción con el mercado (cotizaciones / consultas)", go: "prep", branch: "Conforme a la estrategia/formato del Anexo N.° 1 (R.D. N.° 0013-2026-EF/54.01). No confundir con el Anexo N.° 2." },
               { id: "f1-4b", label: "5. Informe de Solicitud de Disponibilidad y Certificación Presupuestal (CCP)", go: "prep", branch: "Posterior a la interacción con el mercado para contar con la cuantía de la contratación y cobertura presupuestal (o previsión).", gen: "solicitud-ccp", genLabel: "💰 Solicitud CCP" },
-              { id: "f1-5", label: "6. Estrategia de contratación", go: "prep", gen: "estrategia", genLabel: "🧭 Estrategia" },
+              { id: "f1-5", label: "6. Estrategia de contratación (Excel oficial MEF)", go: "prep", gen: "estrategia", genLabel: "🧭 Estrategia" },
               { id: "f1-6", label: "7. Determinar evaluador", go: "prep", branch: `Actual: ${f.organo}` }
             ]
           },
@@ -2019,8 +2020,8 @@ Regístrese, comuníquese y cúmplase.
             title: "FASE 2 · Evaluador, expediente, bases y convocatoria",
             steps: [
               { id: "f2-1", label: "Evaluador: Oficial de Compra o Comité", go: "prep", branch: "Si es Comité → Informe a Gerencia Municipal solicitando designación", gen: "informe-comite", genLabel: "📄 Inf. Comité" },
-              { id: "f2-2", label: "Anexo 2: Aprobación del expediente", go: "prep", gen: "anexo2", genLabel: "📋 Anexo 2" },
-              { id: "f2-3", label: "Elaborar Bases Estándar", go: "bases", gen: "bases-estandar", genLabel: "📘 Bases Estándar" },
+              { id: "f2-2", label: "Anexo 2: Aprobación del expediente (Excel oficial MEF)", go: "prep", gen: "anexo2", genLabel: "📋 Anexo 2" },
+              { id: "f2-3", label: "Elaborar Bases Estándar (Word oficial .docx MEF sin alterar formato)", go: "bases", gen: "bases-estandar", genLabel: "📘 Bases Estándar" },
               { id: "f2-4", label: "Acta de Aprobación de Bases", go: "prep", gen: "acta-aprob-bases", genLabel: "📝 Acta Aprob." },
               { id: "f2-5", label: "Convocatoria del procedimiento (PLADICOP)", go: "bases" }
             ]
@@ -2455,40 +2456,40 @@ Se recomienda aprobar la conducción mediante ${f.organo} y emitir el acto resol
 - Segundo Miembro: [COMPLETAR: Nombre / Área usuaria o técnica]`
           },
           "anexo1": {
-            title: "Anexo N.° 1 — Actuaciones Preparatorias (Guía MEF)",
+            title: "Anexo N.° 1 — Guía de Llenado para Excel Oficial MEF (R.D. N.° 0013-2026-EF/54.01)",
             checkIdx: 2,
-            body: `ANEXO N.° 1 — VERIFICACIÓN Y CONSOLIDACIÓN DEL REQUERIMIENTO
-(Referencia: Guía de Actuaciones Preparatorias — R.D. N.° 0013-2026-EF/54.01 y R.D. N.° 0019-2026-EF/54.01)
+            body: `GUÍA DE LLENADO — ANEXO N.° 1 (FORMATO OFICIAL EXCEL .XLSX SIN ALTERAR)
+Norma: R.D. N.° 0013-2026-EF/54.01 (y modif. R.D. N.° 0019-2026-EF/54.01)
+⚠️ IMPORTANTE: Vaciar estos datos en el archivo Excel oficial del MEF sin modificar su estructura para preservar la validez del acto.
 
-1. Expediente / Proceso : ${f.name}
-2. Objeto contractual   : ${f.tipo}
-3. Cuantía referencial  : ${montoTxt} (${proc})
-4. Área Usuaria / ATE   : ${facts.areaUsuaria}
-5. Plazo / Lugar        : ${facts.plazo} | ${facts.lugar}
-6. Verificación DEC:
-   [x] Finalidad pública definida: ${facts.finalidad}
-   [x] Sin direccionamiento a marcas o barreras injustificadas (Art. 5.1.h Ley 32069)
-   [ ] Disponibilidad presupuestal / CCP verificada
-   [ ] Inclusión en PAC / Cuadro Multianual de Necesidades
+1. Denominación / Proceso : ${f.name}
+2. Objeto contractual     : ${f.tipo}
+3. Cuantía referencial    : ${montoTxt} (${proc})
+4. Área Usuaria / ATE     : ${facts.areaUsuaria}
+5. Plazo / Lugar          : ${facts.plazo} | ${facts.lugar}
+6. Finalidad pública      : ${facts.finalidad}
+7. Verificación DEC       :
+   - Sin direccionamiento a marcas ni barreras injustificadas (Art. 5.1.h Ley N.° 32069)
+   - Tipo de interacción con el mercado a ejecutar: [COMPLETAR según Excel oficial]
 
-Resumen del Requerimiento:
+Resumen del Requerimiento para celdas del Anexo N.° 1:
 ${f.reqText ? f.reqText.slice(0, 500) + (f.reqText.length > 500 ? "..." : "") : "[COMPLETAR: Resumen del requerimiento]"}`
           },
           "anexo2": {
-            title: "Anexo N.° 2 — Interacción / Indagación de Mercado",
+            title: "Anexo N.° 2 — Aprobación del Expediente (Guía para Excel Oficial MEF)",
             checkIdx: 3,
-            body: `ANEXO N.° 2 — RESULTADOS DE INTERACCIÓN / INDAGACIÓN DE MERCADO
-(Referencia: Ley N.° 32069 · D.S. N.° 009-2025-EF · Guía Act. Preparatorias R.D. N.° 0013-2026-EF/54.01)
+            body: `GUÍA DE LLENADO — ANEXO N.° 2: APROBACIÓN DEL EXPEDIENTE DE CONTRATACIÓN (EXCEL OFICIAL .XLSX)
+Norma: R.D. N.° 0013-2026-EF/54.01 (y modif. R.D. N.° 0019-2026-EF/54.01)
+⚠️ IMPORTANTE: Usar estrictamente el formato oficial en Excel (.xlsx) publicado por el MEF sin alterarlo.
 
-1. Proceso              : ${f.name} (${f.tipo})
-2. Fuentes consultadas  :
-   - Cotizaciones recibidas: [COMPLETAR: Proveedor 1, Proveedor 2, Proveedor 3]
-   - Precios históricos / PLADICOP: [COMPLETAR: Referencias]
-3. Pluralidad de marcas y postores: [COMPLETAR: Confirmada / Detalle]
-4. Valor de la contratación determinado: ${montoTxt}
-5. Modalidad de pago sugerida: [COMPLETAR: Suma Alzada / Precios Unitarios / Tarifas]
-
-Suscrito por Comprador Público Certificado (DEC): [COMPLETAR: Nombre y Código OECE]`
+1. Expediente / Proceso   : ${f.name}
+2. Objeto y Procedimiento : ${f.tipo} — ${proc}
+3. Área Usuaria           : ${facts.areaUsuaria}
+4. Cuantía aprobada (CCP) : ${montoTxt} — CCP / Previsión N.° [COMPLETAR]
+5. Estrategia y Evaluador : ${f.organo}
+6. Documentos que integran el expediente:
+   - Requerimiento revisado + Interacción con el mercado + Informe Solicitud CCP + CCP emitida + Estrategia de Contratación.
+7. Autoridad que aprueba  : [COMPLETAR: Cargo y Resolución/Memo de aprobación]`
           },
           "solicitud-ccp": {
             title: "Informe de Solicitud de Disponibilidad y Certificación Presupuestal (CCP)",
@@ -2519,17 +2520,19 @@ Por lo expuesto, se solicita emitir la Certificación de Crédito Presupuestario
 Con la CCP emitida se procederá a elaborar la Estrategia de Contratación y gestionar la aprobación del expediente (Anexo N.° 2).`
           },
           "estrategia": {
-            title: "Formato de Estrategia de Contratación (R.D. N.° 0013-2026-EF/54.01)",
+            title: "Estrategia de Contratación — Guía para Excel Oficial MEF (R.D. N.° 0013-2026-EF/54.01)",
             checkIdx: 6,
-            body: `FORMATO DE ESTRATEGIA DE CONTRATACIÓN
-(Aprobado por Resolución Directoral N.° 0013-2026-EF/54.01 — MEF/DGA)
+            body: `GUÍA DE LLENADO — FORMATO DE ESTRATEGIA DE CONTRATACIÓN (EXCEL OFICIAL .XLSX SIN ALTERAR)
+Norma: R.D. N.° 0013-2026-EF/54.01 (y modif. R.D. N.° 0019-2026-EF/54.01) — MEF/DGA
+⚠️ IMPORTANTE: Vaciar estos datos en las celdas del formato oficial Excel (.xlsx) sin modificar su diseño ni suprimir campos obligatorios.
 
 I. DATOS GENERALES DEL PROCESO
 - Denominación          : ${f.name}
 - Tipo de objeto        : ${f.tipo}
+- Área Usuaria          : ${facts.areaUsuaria}
 - Cuantía estimada      : ${montoTxt}
 - Procedimiento 2026    : ${proc}
-- Órgano a cargo        : ${f.organo}
+- Evaluador / Órgano    : ${f.organo}
 
 II. ENFOQUE DE VALOR POR DINERO (Art. 5.1.c Ley N.° 32069)
 - Criterios de evaluación técnica/económica: [COMPLETAR: Puntaje técnico / Precio / Ciclo de vida]
@@ -2537,23 +2540,25 @@ II. ENFOQUE DE VALOR POR DINERO (Art. 5.1.c Ley N.° 32069)
 - Gestión de riesgos    : [COMPLETAR: Garantías, fidelidad, JPRD si obra ≥ S/ 5M, penalidades]
 
 III. CRONOGRAMA ESTIMADO EN PLADICOP
-- Aprobación de expediente y bases: [COMPLETAR]
-- Convocatoria en PLADICOP        : [COMPLETAR]`
+- Aprobación de expediente (Anexo 2) y bases: [COMPLETAR]
+- Convocatoria en PLADICOP                  : [COMPLETAR]`
           },
           "bases-estandar": {
-            title: "Bases Estándar del Procedimiento",
+            title: "Bases Estándar — Contenido para Word Oficial MEF (R.M. N.° 443-2026-EF/54)",
             checkIdx: 8,
-            body: `BASES ESTÁNDAR — ${proc.toUpperCase()}
-Expediente: ${f.name} | Objeto: ${f.tipo} | Cuantía: ${montoTxt}
-Marco normativo: Ley N.° 32069, D.S. N.° 009-2025-EF (mod. D.S. N.° 001-2026-EF y D.S. N.° 222-2026-EF) y R.D. N.° 001-2026-EF-54/01.
+            body: `CONTENIDO PARA LLENAR LAS BASES ESTÁNDAR OFICIALES (.DOCX) — R.M. N.° 443-2026-EF/54
+⚠️ IMPORTANTE: Descarga y utiliza el archivo Word (.docx) oficial correspondiente a "${proc} — ${f.tipo}" SIN alterar su estructura ni formato oficial (para no vulnerar su validez). Copia aquí solo los datos de la Sección Específica:
 
-SECCIÓN GENERAL: Disposiciones comunes del procedimiento en PLADICOP.
-SECCIÓN ESPECÍFICA:
-1. Capítulo I — Generalidades (Entidad, objeto, cuantía, plazo, fuente de financiamiento).
-2. Capítulo II — Del Procedimiento de Selección (cronograma, requisitos de admisión, evaluación y calificación).
-3. Capítulo III — Requerimiento (TDR/EETT adjuntos del Área Usuaria).
-4. Capítulo IV — Factores de Evaluación (Valor por Dinero).
-5. Capítulo V — Proforma del Contrato (garantías, penalidades Art. 120, conformidad, solución de controversias).`
+Expediente: ${f.name} | Objeto: ${f.tipo} | Cuantía: ${montoTxt} | Plazo: ${facts.plazo} | Lugar: ${facts.lugar}
+Marco normativo: Ley N.° 32069, D.S. N.° 009-2025-EF (y modif.) y R.M. N.° 443-2026-EF/54.
+
+SECCIÓN GENERAL: Intacta del formato Word oficial (.docx) del MEF.
+SECCIÓN ESPECÍFICA (datos para completar el Word oficial):
+1. Capítulo I — Generalidades: Entidad [COMPLETAR], Objeto (${f.name}), Cuantía (${montoTxt}), Plazo (${facts.plazo}), Fuente de financiamiento [COMPLETAR].
+2. Capítulo II — Del Procedimiento de Selección: Cronograma PLADICOP, requisitos de admisión, evaluación y calificación.
+3. Capítulo III — Requerimiento: Insertar TDR/EETT revisados del Área Usuaria (${facts.areaUsuaria}).
+4. Capítulo IV — Factores de Evaluación: Según Valor por Dinero del formato oficial de ${proc}.
+5. Capítulo V — Proforma del Contrato: Garantías (Art. 61), penalidades (Art. 120), conformidad, solución de controversias.`
           },
           "pliego-consultas": {
             title: "Pliego de Absolución de Consultas y Observaciones",
@@ -2731,6 +2736,14 @@ Suscrito por DEC / Responsable de Perfeccionamiento: [COMPLETAR]`
             .map(([k, v]) => `[FASE PREVIA - ${k}]\n${String(v).slice(0, 1500)}`)
             .join("\n\n");
 
+          const isExcelStrict = ["anexo1", "anexo2", "estrategia"].includes(kind);
+          const isBasesStrict = ["bases-estandar", "bases-integradas"].includes(kind);
+          const strictRule = isExcelStrict
+            ? "0. REGLA ESTRICTA DE FORMATO OFICIAL (EXCEL MEF): Anexo 1, Anexo 2 y Estrategia de Contratación DEBEN respetar estrictamente el formato oficial Excel (.xlsx) de la R.D. N.° 0013-2026-EF/54.01 (y R.D. N.° 0019-2026-EF/54.01). NO inventes otro formato. Entrega los datos organizados exactamente por cada campo/sección del Excel oficial listos para trasladar sin alterar su validez.\n"
+            : (isBasesStrict
+              ? "0. REGLA ESTRICTA DE FORMATO OFICIAL (WORD BASES ESTÁNDAR MEF): Las Bases Estándar DEBEN usar el archivo Word (.docx) oficial de la R.M. N.° 443-2026-EF/54 correspondiente al objeto y procedimiento SIN alterar la Sección General ni el formato oficial. Redacta únicamente el contenido completo y técnico para llenar la Sección Específica (Capítulos I al V) con los datos del Requerimiento.\n"
+              : "");
+
           const prompt = `Redacta y mejora profesionalmente el siguiente documento del expediente de contratación:
 DOCUMENTO SOLICITADO: ${titleEl?.textContent || kind}
 EXPEDIENTE: ${f.name} | Objeto: ${f.tipo} | Cuantía: S/ ${Number(f.monto || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })} | Procedimiento: ${inferProc2026(f.tipo, f.monto)} | Órgano: ${f.organo}
@@ -2751,10 +2764,10 @@ BORRADOR BASE:
 ${(preEl?.textContent || "").slice(0, 2500)}
 
 INSTRUCCIONES OBLIGATORIAS DE ESPECIALISTA:
-1. NO copies ni pegues textualmente las referencias; tómalas como modelo de estructura, estilo institucional y cláusulas, MEJÓRALAS jurídicamente bajo la Ley N.° 32069 y D.S. N.° 009-2025-EF (y R.D. N.° 0013-2026-EF/54.01).
+${strictRule}1. NO copies ni pegues textualmente las referencias; tómalas como modelo de estructura, estilo institucional y cláusulas, MEJÓRALAS jurídicamente bajo la Ley N.° 32069 y D.S. N.° 009-2025-EF (y R.D. N.° 0013-2026-EF/54.01).
 2. LLENA automáticamente todos los campos posibles con los datos reales del Requerimiento y de las fases previas del expediente.
 3. Solo deja [COMPLETAR: ...] para datos que genuinamente no figuren todavía en el expediente.
-4. Devuelve únicamente el documento final listo para copiar o descargar en Word.`;
+4. Devuelve únicamente el documento final listo para copiar o trasladar al formato oficial.`;
 
           const improved = await callGemini(prompt);
           if (improved && improved.trim()) {
@@ -2773,6 +2786,48 @@ INSTRUCCIONES OBLIGATORIAS DE ESPECIALISTA:
       const aiImproveBtn = document.getElementById("exp-doc-ai-improve");
       if (aiImproveBtn) aiImproveBtn.onclick = () => aiImproveExpDoc(lastOpenedKind);
 
+      function renderStrictFormatBar(kind, f, matched) {
+        const bar = document.getElementById("exp-doc-strict-bar");
+        if (!bar) return;
+        const isExcel = ["anexo1", "anexo2", "estrategia"].includes(kind);
+        const isBases = ["bases-estandar", "bases-integradas"].includes(kind);
+        if (!isExcel && !isBases) {
+          bar.classList.add("hidden");
+          bar.innerHTML = "";
+          return;
+        }
+        const proc = inferProc2026(f.tipo, f.monto);
+        const officialRef = matched.find(r => r.hasFile && /\.(docx|xlsx|xls|doc)$/i.test(r.filename || ""));
+        const normUrl = isExcel
+          ? "https://www.gob.pe/institucion/mef/normas-legales/8051549-0013-2026-ef-54-01"
+          : "https://www.gob.pe/institucion/mef/normas-legales/8666162-443-2026-ef-54";
+        const msg = isExcel
+          ? `<strong>⚠️ Formato Oficial Estricto (Excel .xlsx):</strong> Anexo 1, Anexo 2 y Estrategia deben respetar estrictamente el Excel oficial de la <strong>R.D. N.° 0013-2026-EF/54.01</strong> sin alterar su estructura. Usa esta guía para llenar sus celdas.`
+          : `<strong>⚠️ Formato Oficial Estricto (Word .docx):</strong> Para <strong>${proc} (${f.tipo})</strong> debes usar el archivo Word oficial de la <strong>R.M. N.° 443-2026-EF/54</strong> sin modificar el formato oficial para no vulnerar su validez.`;
+
+        bar.innerHTML = `
+          <div>${msg}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="${normUrl}" target="_blank" rel="noopener" class="underline font-semibold text-amber-900">🔗 Ver formatos oficiales MEF (gob.pe)</a>
+            ${officialRef ? `<button id="exp-doc-dl-official" type="button" class="px-2.5 py-1 rounded-lg bg-amber-900 text-white font-medium cursor-pointer">⬇ Descargar formato de tu Biblioteca (${officialRef.filename})</button>` : ""}
+          </div>
+        `;
+        bar.classList.remove("hidden");
+        const dlOff = document.getElementById("exp-doc-dl-official");
+        if (dlOff && officialRef) {
+          dlOff.onclick = async () => {
+            const full = await idbGetRef(officialRef.id);
+            if (!full || !full.blob) return;
+            const url = URL.createObjectURL(full.blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = full.filename || officialRef.filename;
+            a.click();
+            URL.revokeObjectURL(url);
+          };
+        }
+      }
+
       async function openGeneratedDoc(kind) {
         const f = getActive();
         if (!f) return;
@@ -2789,6 +2844,7 @@ INSTRUCCIONES OBLIGATORIAS DE ESPECIALISTA:
         document.getElementById("exp-doc-title").textContent = doc.title;
         document.getElementById("exp-doc-pre").textContent = doc.body;
         document.getElementById("exp-doc-viewer").classList.remove("hidden");
+        renderStrictFormatBar(kind, f, matched);
 
         if (getApiKey()) {
           aiImproveExpDoc(kind);
@@ -2797,7 +2853,7 @@ INSTRUCCIONES OBLIGATORIAS DE ESPECIALISTA:
           if (statusEl) {
             statusEl.textContent = matched.length
               ? `📌 Pre-llenado con datos del Requerimiento y ${matched.length} referencia(s) compatible(s). Conecta tu API Key en ⚙️ para que QUORUM redacte y mejore el documento completo con IA.`
-              : "💡 Conecta tu API Key en ⚙️ Conectar IA y sube tus modelos en 📚 Referencias para que QUORUM redacte cada documento mejorado y lleno con tus datos.";
+              : "💡 Conecta tu API Key en ⚙️ Conectar IA y sube tus modelos en Biblioteca de Referencias para que QUORUM redacte cada documento mejorado y lleno con tus datos.";
             statusEl.classList.remove("hidden");
           }
         }
